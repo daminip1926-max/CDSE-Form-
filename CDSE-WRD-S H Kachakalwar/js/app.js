@@ -4070,3 +4070,4 @@ window.addEventListener('click', (event) => {
   window.buildDataObject = patchedBuild;
   window.applyDataObject = patchedApply;
 })();
+document.head.insertAdjacentHTML('beforeend','<style>@media print{.chapter{break-before:page;page-break-before:always}}</style>');
