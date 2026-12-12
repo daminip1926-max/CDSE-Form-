@@ -3731,7 +3731,7 @@ window.addEventListener('load', () => {
         { 
             id: 'preload2', 
           name: 'Order of IPoE', 
-          filePath: 'Doc/Latur', 
+          filePath: 'Doc/Latur.pdf', 
           fileName: 'Order of IPoE' 
         }
       ];
