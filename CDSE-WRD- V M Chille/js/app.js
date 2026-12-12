@@ -3731,7 +3731,7 @@ window.addEventListener('load', () => {
         { 
             id: 'preload2', 
           name: 'Order of IPoE', 
-          filePath: 'document/hydro_data.pdf', 
+          filePath: 'Doc/152-SE Level-CADA, Latur (1)', 
           fileName: 'Order of IPoE' 
         }
       ];
@@ -3889,148 +3889,185 @@ window.addEventListener('click', (event) => {
     closeFaqModal();
   }
 });
-/* ==========================================================================
-   TABLE OF CONTENTS PAGE + AUTO PAGE NUMBERS (editable)
-   app.js ki bilkul last line ke baad paste karo. Baaki kuch change nahi hota.
+    /* ==========================================================================
+   ATTACHMENT FIX  (annexure files, annexure names, signature)
+   app.js ke BAAD paste / load karo (cdse_toc_page.js ke saath ya pehle).
+   Kuch bhi delete / clear nahi karta — sirf missing attachments restore karta hai.
    ========================================================================== */
 (function () {
-  /* ---- Settings (zaroorat ho to yahan badlo) ---- */
-  const DEFAULT_PAGE_PX = 980;      // ek printed page mein kitne px content aata hai (A4)
-  const CHAPTER_NEW_PAGE = true;    // har chapter naye page se shuru
-  const FIRST_PAGE_NO   = 1;        // Chapter 1 kaunse page number se shuru (template mein 1)
+  /* Page build hone ke turant baad FID ki value = static fields ki seema.
+     Isse bade ids runtime mein bane rows/annexures ke hote hain (unke ids har session mein alag ho jate hain). */
+  const STATIC_MAX = FID;
+  const TBODIES = ['actionPlanBody', 'ipoeBody'];
+  const rowVals = tr => Array.from(tr.querySelectorAll('input:not([type=file]),textarea,select')).map(e => e.value);
 
-  const LS_PX = 'cdse_toc_pagepx', LS_EDIT = 'cdse_toc_pg_edits';
-  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- 1) Signature: blob: URL ki jagah data: URL (taaki save ho sake) ---------- */
+  window.previewSignature = function (event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById('signaturePreview');
+    if (!file || !preview) return;
+    const r = new FileReader();
+    r.onload = e => { preview.src = e.target.result; preview.style.display = 'block'; };
+    r.readAsDataURL(file);
+  };
 
-  let pagePx = lsGet(LS_PX, DEFAULT_PAGE_PX);
-  let edits = lsGet(LS_EDIT, {});
+  /* ---------- 2) Save: signature + annexure titles bhi data mein jodo ---------- */
+  const origBuild = buildDataObject;
+  function patchedBuild() {
+    const data = origBuild.apply(this, arguments);
+    try {
+      const sig = document.getElementById('signaturePreview');
+      if (sig && sig.src && sig.src.indexOf('data:') === 0) data.__signature = sig.src;
 
-  /* ---- Page number estimate ---- */
-  function measure() {
-    return chapters.map(ch => {
-      const box = document.getElementById('ch' + ch.no);
-      if (!box) return null;
-      const top = box.getBoundingClientRect().top;
-      const heads = [];
-      box.querySelectorAll('.chapter-body .subhead, .chapter-body .subsubhead').forEach(el => {
-        const lab = el.querySelector(':scope > .numlabel');
-        if (!lab || el.closest('.cond.hidden')) return;
-        heads.push({ el, rel: el.getBoundingClientRect().top - top });
+      // runtime-banay fields ke ids (alag session mein doosre field se takra sakte hain)
+      data.__dynIds = [];
+      document.querySelectorAll('[data-field]').forEach(el => {
+        const m = /^f(\d+)$/.exec(el.dataset.field);
+        if (m && parseInt(m[1], 10) >= STATIC_MAX) data.__dynIds.push(el.dataset.field);
       });
-      return { ch, height: box.offsetHeight, heads };
-    }).filter(Boolean);
-  }
-  function chapterStarts(m, px) {
-    const starts = []; let p = FIRST_PAGE_NO;
-    m.forEach(c => {
-      starts.push(p);
-      p += CHAPTER_NEW_PAGE ? Math.max(1, Math.ceil(c.height / px)) : Math.floor(c.height / px);
-    });
-    return starts;
-  }
-  function pageOf(m, starts, ci, rel, px) { return starts[ci] + Math.floor(Math.max(0, rel) / px); }
-
-  /* ---- Build TOC page ---- */
-  let lastModel = [];
-  function buildTocPage() {
-    if (typeof chapters === 'undefined') return;
-    const exec = document.getElementById('execsummary');
-    if (!exec) return;
-
-    let page = document.getElementById('tocpage');
-    if (!page) {
-      page = document.createElement('div');
-      page.id = 'tocpage';
-      page.className = 'toc-page-wrap';
-      exec.parentNode.insertBefore(page, exec);
-    }
-    const m = measure();
-    const starts = chapterStarts(m, pagePx);
-    lastModel = m;
-
-    const row = (href, num, text, level, key, pg) =>
-      `<div class="tp-row tp-${level}"><span class="tp-num">${num}</span>` +
-      `<a class="tp-txt" href="#${href}">${text}</a><span class="tp-dots"></span>` +
-      `<span class="tp-pg" contenteditable="true" spellcheck="false" inputmode="numeric" data-key="${key.replace(/"/g, '&quot;')}">${pg}</span></div>`;
-
-    let h = `<div class="tp-title">TABLE OF CONTENTS</div>
-<div class="tp-tools no-print">
-  <button type="button" id="tpRecalc">Recalculate page numbers</button>
-
-  <button type="button" id="tpReset">Reset my edits</button>
-</div>`;
-    m.forEach((c, ci) => {
-      const ch = c.ch, k = `${ch.no}|chapter`;
-      h += row('ch' + ch.no, `Chapter ${ch.no}:`, ch.title, 'ch', k, edits[k] != null ? edits[k] : starts[ci]);
-      c.heads.forEach(hd => {
-        const el = hd.el, lab = el.querySelector(':scope > .numlabel'), num = lab.textContent.trim();
-        if (!el.id) el.id = 'tp-' + num.replace(/\./g, '-');
-        const txt = Array.from(el.childNodes).filter(n => n !== lab).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim();
-        const key = `${ch.no}|${txt}`;
-        const auto = pageOf(m, starts, ci, hd.rel, pagePx);
-        h += row(el.id, num, txt, num.split('.').length > 2 ? 'l3' : 'l2', key, edits[key] != null ? edits[key] : auto);
+      // extra table rows ko id se nahi, position se save karo
+      data.__tableRows = {};
+      TBODIES.forEach(id => {
+        const tb = document.getElementById(id);
+        if (tb) data.__tableRows[id] = Array.from(tb.children).map(rowVals);
       });
-    });
-    page.innerHTML = h;
-    wire(page);
+
+      // Preloaded annexure (Regulations / Order of IPoE) ke ANDAR user ne jo documents jode, wo bhi save karo
+      data.__preloadExtra = {};
+      document.querySelectorAll('#annexureList .annex-block').forEach(b => {
+        const id = b.dataset.annexId;
+        if (!/^preload/.test(id)) return;
+        const entries = [];
+        b.querySelectorAll('.annex-page').forEach(page => {
+          const inp = page.querySelector('input[type=file]');
+          if (inp && inp.style.display === 'none') return;           // ye folder se aaya preloaded page hai
+          const img = page.querySelector('img.single-img');
+          const pdfImgs = Array.from(page.querySelectorAll('.pdf-pages img')).map(i => i.src);
+          const pill = page.querySelector('.filepill');
+          const e = {};
+          if (img && img.src && img.src.indexOf('data:') === 0) e.img = shrinkImgToDataUrl(img, 1600, 0.82);
+          if (pdfImgs.length) e.pdfPages = pdfImgs;
+          if (pill && pill.textContent && pill.style.display !== 'none') e.name = pill.textContent;
+          if (e.img || e.pdfPages || e.name) entries.push(e);
+        });
+        if (entries.length) data.__preloadExtra[id] = entries;
+      });
+
+      data.__annexNames = {};
+      document.querySelectorAll('#annexureList .annex-block').forEach(b => {
+        const id = b.dataset.annexId;
+        if (/^preload/.test(id)) return;
+        const n = b.querySelector('.annex-name-input');
+        if (n && n.value) data.__annexNames[id] = n.value;
+      });
+    } catch (e) { console.warn('attachment fix (save):', e); }
+    return data;
   }
 
-  function wire(page) {
-    page.querySelectorAll('.tp-pg').forEach(s => {
-      s.addEventListener('input', () => { edits[s.dataset.key] = s.textContent.trim(); lsSet(LS_EDIT, edits); });
-      s.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); s.blur(); } });
+  /* ---------- 3) Load: extra annexures ko unki SAHI id par banao ---------- */
+  function createExtraAnnexure(id) {
+    const div = document.createElement('div');
+    div.innerHTML = annexBlockHtml(id, '', true);
+    document.getElementById('annexureList').appendChild(div.firstElementChild);
+    const n = parseInt(id.replace('extra', ''), 10) || 0;
+    if (n > annexExtraCount) annexExtraCount = n;
+    renumberAnnexures();
+  }
+  function blockHasFiles(blk) {
+    return !!blk.querySelector('img.single-img[src^="data:"], .pdf-pages img, .annex-page input[type=file]');
+  }
+  function nextFreeExtraId() {
+    let n = annexExtraCount + 1;
+    while (document.getElementById('annex-extra' + n)) n++;
+    return 'extra' + n;
+  }
+
+  function restorePreloadExtra(id, entries, tries) {
+    tries = tries || 0;
+    const wrap = document.getElementById('annex-pages-' + id);
+    const preloadDone = wrap && (
+      wrap.querySelector('input[type=file][style*="display:none"], input[type=file][style*="display: none"]') ||
+      Array.from(wrap.children).some(c => /^Preloaded file not found/.test(c.textContent || '')));   // folder wali file na mile tab bhi aage badho
+    const ready = wrap && (preloadDone || tries > 40);
+    if (!ready) { setTimeout(() => restorePreloadExtra(id, entries, tries + 1), 500); return; }
+    wrap.querySelectorAll('.annex-page[data-restored-extra]').forEach(p => p.remove());
+    entries.forEach(e => {
+      addAnnexPage(id);
+      const page = wrap.lastElementChild;
+      page.dataset.restoredExtra = '1';
+      const img = page.querySelector('img.single-img'), pdfWrap = page.querySelector('.pdf-pages'), pill = page.querySelector('.filepill');
+      if (e.img && img) { img.src = e.img; img.style.display = 'block'; }
+      if (e.pdfPages && pdfWrap) pdfWrap.innerHTML = e.pdfPages.map(x => `<img class="pdf-page-img" src="${x}">`).join('');
+      if (e.name && pill) { pill.textContent = e.name; pill.style.display = 'block'; }
     });
-    page.querySelector('#tpRecalc').onclick = () => {
-      edits = {}; lsSet(LS_EDIT, edits); buildTocPage();       // auto numbers wapas
-    };
-    page.querySelector('#tpReset').onclick = () => { edits = {}; lsSet(LS_EDIT, edits); buildTocPage(); };
-    page.querySelector('#tpCalib').onclick = () => {
-      const last = lastModel[lastModel.length - 1];
-      if (!last) return;
-      const ans = prompt(`Print preview mein Chapter ${last.ch.no} kis page number par shuru hota hai?\n(Chapter 1 = page ${FIRST_PAGE_NO} maan kar)`);
-      const target = parseInt(ans, 10);
-      if (!target || target < FIRST_PAGE_NO) return;
-      let best = pagePx, bestDiff = Infinity;
-      for (let px = 300; px <= 3000; px += 5) {
-        const st = chapterStarts(lastModel, px);
-        const d = Math.abs(st[st.length - 1] - target);
-        if (d < bestDiff || (d === bestDiff && Math.abs(px - DEFAULT_PAGE_PX) < Math.abs(best - DEFAULT_PAGE_PX))) { bestDiff = d; best = px; }
+  }
+
+  const origApply = applyDataObject;
+  function patchedApply(data) {
+    let d = data;
+    try {
+      if (data && data.__annexFiles) {
+        const files = {}, names = {};
+        Object.keys(data.__annexFiles).forEach(id => {
+          if (!/^extra\d+$/.test(id)) { files[id] = data.__annexFiles[id]; return; }
+          let useId = id;
+          const existing = document.getElementById('annex-' + id);
+          if (existing && blockHasFiles(existing)) useId = nextFreeExtraId();  // pehle wale attachments overwrite na hon
+          if (!document.getElementById('annex-' + useId)) createExtraAnnexure(useId);
+          files[useId] = data.__annexFiles[id];
+          if (data.__annexNames && data.__annexNames[id]) names[useId] = data.__annexNames[id];
+        });
+        d = Object.assign({}, data, { __annexFiles: files });
+        d.__annexNamesResolved = names;
       }
-      pagePx = best; lsSet(LS_PX, pagePx);
-      edits = {}; lsSet(LS_EDIT, edits);
-      buildTocPage();
-    };
+    } catch (e) { console.warn('attachment fix (load, prepare):', e); }
+
+    // naye saves: runtime ids ko hata do — warna wo galat field mein ghus jate hain
+    try {
+      if (d && Array.isArray(d.__dynIds) && d.__dynIds.length) {
+        d = Object.assign({}, d);
+        d.__dynIds.forEach(k => { delete d[k]; });
+      }
+    } catch (e) { console.warn('attachment fix (strip):', e); }
+
+    const r = origApply.call(this, d);
+
+    try {
+      // annexure titles
+      const names = (d && d.__annexNamesResolved) || {};
+      Object.keys(names).forEach(id => {
+        const inp = document.querySelector(`#annex-${id} .annex-name-input`);
+        if (inp && !inp.value) inp.value = names[id];
+      });
+      // signature
+      if (d && d.__signature) {
+        const sig = document.getElementById('signaturePreview');
+        if (sig) { sig.src = d.__signature; sig.style.display = 'block'; }
+      }
+      // preloaded annexure ke andar wale user documents
+      if (d && d.__preloadExtra) {
+        Object.keys(d.__preloadExtra).forEach(id => restorePreloadExtra(id, d.__preloadExtra[id]));
+      }
+      // extra table rows: position ke hisaab se values wapas
+      if (d && d.__tableRows) {
+        TBODIES.forEach(id => {
+          const tb = document.getElementById(id), rows = d.__tableRows[id];
+          if (!tb || !rows) return;
+          rows.forEach((vals, i) => {
+            const tr = tb.children[i];
+            if (!tr) return;
+            const fields = tr.querySelectorAll('input:not([type=file]),textarea,select');
+            vals.forEach((v, j) => { if (fields[j]) { fields[j].value = v; if (fields[j].tagName === 'TEXTAREA' && typeof autoResize === 'function') autoResize(fields[j]); } });
+          });
+        });
+      }
+      renumberAnnexures();
+    } catch (e) { console.warn('attachment fix (load, finish):', e); }
+    return r;
   }
 
-  /* ---- Style (kuch bhi bold/italic nahi) ---- */
-  const st = document.createElement('style');
-  st.textContent = `
-.toc-page-wrap{max-width:900px;margin:0 auto 18px;padding:20px 24px;background:#fff;border:1px solid #d8d2c2;border-radius:6px;font-family:'Times New Roman',serif;color:#1c2530;font-weight:400}
-.toc-page-wrap .tp-title{font-size:20px;letter-spacing:1px;margin-bottom:10px;font-weight:400}
-.toc-page-wrap .tp-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.toc-page-wrap .tp-tools button{padding:4px 10px;border:1px solid #8a8a8a;background:#fff;border-radius:4px;cursor:pointer;font:inherit;font-size:13px;font-weight:400}
-.toc-page-wrap .tp-row{display:flex;align-items:baseline;gap:10px;padding:3px 0;font-weight:400;font-style:normal}
-.toc-page-wrap .tp-row *{font-weight:400;font-style:normal}
-.toc-page-wrap .tp-num{flex:0 0 auto;min-width:3.4em}
-.toc-page-wrap .tp-txt{flex:0 1 auto;color:inherit;text-decoration:none}
-.toc-page-wrap .tp-dots{flex:1 1 20px;border-bottom:1.5px dotted #8a8a8a;transform:translateY(-3px)}
-.toc-page-wrap .tp-pg{flex:0 0 auto;min-width:2.2em;text-align:right;padding:0 3px;border-radius:3px;outline:none}
-.toc-page-wrap .tp-pg:hover,.toc-page-wrap .tp-pg:focus{background:#fff8d6}
-.toc-page-wrap .tp-ch{margin-top:12px}
-.toc-page-wrap .tp-l2{padding-left:18px}
-.toc-page-wrap .tp-l3{padding-left:38px;font-size:.92em}
-@media print{.toc-page-wrap{border:none;page-break-after:always}.toc-page-wrap .tp-tools{display:none}.toc-page-wrap .tp-pg:hover{background:none}}`;
-  document.head.appendChild(st);
-
-  /* ---- Numbering dobara chale / print se pehle to TOC refresh ---- */
-  if (typeof numberContent === 'function') {
-    const orig = numberContent;
-    const wrapped = function () { const r = orig.apply(this, arguments); buildTocPage(); return r; };
-    try { numberContent = wrapped; } catch (e) {}
-    window.numberContent = wrapped;
-  }
-  window.addEventListener('beforeprint', buildTocPage);
-  buildTocPage();
-  setTimeout(buildTocPage, 800);   // textareas resize hone ke baad numbers theek ho jayein
+  try { buildDataObject = patchedBuild; applyDataObject = patchedApply; } catch (e) {}
+  window.buildDataObject = patchedBuild;
+  window.applyDataObject = patchedApply;
 })();
+document.head.insertAdjacentHTML('beforeend','<style>@media print{.chapter{break-before:page;page-break-before:always}}</style>');
