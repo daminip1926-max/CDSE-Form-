@@ -648,7 +648,7 @@ mark.hl {
     font-weight: bold;
 }
 
-
+@media print{.chapter{break-before:page;page-break-before:always}}
 
 
 
