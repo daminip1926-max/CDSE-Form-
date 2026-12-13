@@ -525,7 +525,6 @@ ch3 += statictext('The hazard potential/vulnerability classification shall be as
 ch3 += row(field('Assigned Classification', {type:'select', keepDropdown:true, id:'assignedClassificationInput', options:['Extreme','High','Significant','Low']}),field('Basis / Remarks', {autofill:'PAR Value', value:'PAR-', id:'basisRemarksInput'}));
 
 addChapter(3, 'Project Description and Background', ch3);
-
 /* ---------- CHAPTER 4 ---------- */
 
 const embankmentItems = ['Upstream Slope','Downstream Slope','Abutments','Crest','Seepage Areas','Internal Drainage','Relief Drains'];
