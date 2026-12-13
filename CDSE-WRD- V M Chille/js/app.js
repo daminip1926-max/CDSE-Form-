@@ -1166,210 +1166,64 @@ addChapter(14, 'Conclusions and Recommendations', ch14);
 // }),
 //     field('Date', {type: 'date'})
 // );
-
 /* ---------- CERTIFICATION ---------- */
-
 let certHtml = `
-<style>
-.cert-page {
-    page-break-before: always;
-    break-before: page;
-    font-family: Arial, sans-serif;
-    color: #222;
-    font-size: 13px;
-    line-height: 1.55;
-}
-.cert-heading {
-    color: #913F3F;
-    font-size: 27px;
-    font-weight: bold;
-    text-align: center;
-    border-top: 1px solid #ccc;
-    border-bottom: 1px solid #ccc;
-    padding: 8px 0;
-    margin: 15px 0 24px;
-}
-.cert-dam-title {
-    text-align: center;
-    font-size: 17px;
-    font-weight: bold;
-    color: #243F63;
-}
-.cert-meta {
-    text-align: center;
-    font-size: 12px;
-    margin: 8px 0 20px;
-}
-.cert-page p {
-    text-align: justify;
-    margin: 14px 0;
-}
-.cert-page table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 20px 0;
-}
-.cert-page th,
-.cert-page td {
-    border: 1px solid #888;
-    padding: 9px;
-}
-.cert-page th {
-    text-align: left;
-}
-.cert-note {
-    font-weight: bold;
-    font-style: italic;
-    margin-top: 45px;
-}
-@media print {
-    .cert-page {
-        page-break-before: always;
-        break-before: page;
-    }
-}
-</style>
+<div class="damtitle" id="certDamName" style="text-align:Center;margin:0 0 12px"></div>
+`;
+// certHtml += statictext('<b>CDSE Report Certification by Independent Panel of Experts</b><br>We hereby certify that this evaluation was conducted consistent with generally accepted engineering practices and the applicable NDSA CDSE Regulations and Guidelines. This certification represents professional engineering opinion regarding current safety condition and does not guarantee future performance. The findings, interpretations and recommendations are those of the IPoE and are free from the influence of the Dam Owner.The IPoE members declare that they have no actual, potential, or perceived conflict of interest in conducting the CDSE and that the evaluation has been carried out independently, objectively, and impartially.');
 
-<!-- PAGE 1: IPoE CERTIFICATION -->
-
-<div class="cert-page">
-
-<div class="cert-dam-title" id="certDamName"></div>
-
-<div class="cert-meta">
-PIC: <span id="certPIC"></span>
-<br>
-Date of Visit: <span id="certVisitDate"></span>
-</div>
-
-<div class="cert-heading">
-CDSE REPORT CERTIFICATION BY<br>
-INDEPENDENT PANEL OF EXPERTS
-</div>
-
-<p>
-We hereby certify that this evaluation was conducted in a manner
-consistent with generally accepted engineering practices and the
-applicable NDSA CDSE Regulations and Guidelines.
-</p>
-
-<p>
-This certification represents my professional engineering opinion
-regarding the current safety condition of the dam and does not
-constitute a guarantee of future performance.
-</p>
-
-<p>
-The findings, interpretations and recommendations in this CDSE
-Report are those of the Independent Panel of Experts and are free
-from the influence of the Dam Owner.
-</p>
-
-<p><b>Signature with Name & Date by Each Member of the IPoE:</b></p>
-
+certHtml += statictext(
+    '<b>CDSE Report Certification by Independent Panel of Experts</b><br>' +
+     'We hereby certify that this evaluation was conducted in accordance with generally accepted engineering practices and the applicable NDSA CDSE Regulations and Guidelines. This certification represents our professional engineering opinion regarding the current safety condition of the dam and does not guarantee its future performance. The findings, interpretations, and recommendations are those of the IPoE and are free from the influence of the Dam Owner. ' +
+        '<mark class="hl">The IPoE members declare that they have no actual, potential, or perceived conflict of interest in conducting the CDSE and that the evaluation has been carried out independently, objectively, and impartially.</mark>'
+); 
+// certHtml += `<table class="data" id="ipoeTable"><thead><tr><th style="width:36px">Sl.No</th><th>Name</th><th>Designation / Discipline</th><th>Signature</th></tr></thead><tbody id="ipoeBody"></tbody></table>`;
+certHtml += `
 <table class="data" id="ipoeTable">
-<thead>
-<tr>
-<th style="width:36px">Sl.No</th>
-<th>Name</th>
-<th>Designation / Discipline</th>
-<th>Signature</th>
-</tr>
-</thead>
-<tbody id="ipoeBody"></tbody>
-</table>
+    <thead>
+        <tr>
+            <th style="width:36px">Sl.No</th>
+            <th>Name</th>
+            <th>Designation / Discipline</th>
+            <th>Signature</th>
+        </tr>
+    </thead>
+    <tbody id="ipoeBody"></tbody>
+</table>`;
 
-<button type="button" class="addrow-btn no-print"
-onclick="addIpoeRow()">+ Add IPoE Member</button>
+certHtml += `<button type="button" class="addrow-btn no-print" onclick="addIpoeRow()">+ Add IPoE Member</button>`;
+// certHtml += `<button class="addrow-btn" onclick="addIpoeRow()">+ Add IPoE Member</button>`;
+certHtml += statictext('This is to certify that the submitted CDSE Report for this  dam has been perused, due diligence and necessary appraisal done, and necessary suggestions given by SDSO/NDSA have been incorporated in the final CDSE Report. The dam owner has been directed to implement the suggestions/recommendations and submit a time-bound action plan for monitoring implementation. This CDSE Report is to be considered published.');
+// certHtml += row(field('Signature of Head SDSO — Name'), field('Date', {type:'date'}));
+certHtml += row(
+   field('Signature of Head SDSO — Name', {
+    autofill: 'IPoE Member 1 Name'
+}),
+    field('Date', {type: 'date'})
+);
 
-</div>
 
-<!-- PAGE 2: SDSO/NDSA CERTIFICATION -->
 
-<div class="cert-page">
 
-<div class="cert-dam-title" id="certDamName2"></div>
 
-<div class="cert-meta">
-PIC: <span id="certPIC2"></span>
-<br>
-Date of Visit: <span id="certVisitDate2"></span>
-</div>
 
-<div class="cert-heading">
-CERTIFICATION BY SDSO/NDSA
-</div>
-
-<p>
-This is to certify that the submitted CDSE Report for
-<span id="certDamNameInline"></span> dam has been perused,
-due diligence and necessary appraisal done, and necessary
-suggestions given by SDSO/NDSA have been incorporated in the
-final CDSE Report. The dam owner has been directed to implement
-the suggestions and recommendations in the Report and to submit
-a time-bound action plan for further monitoring of the
-implementation of the official action plan for this dam.
-</p>
-
-<p>This CDSE Report is to be considered published.</p>
-
-<br><br>
-
-<p><b>(Signature of Head SDSO)</b></p>
-
-<p>
-Name: ___________________________
-<br><br>
-Date: ___________________________
-</p>
-
-<div class="cert-note">
-This shall be treated as a mandatory framework for all CDSEs
-conducted under the Dam Safety Act, 2021. Non-compliance with
-this framework shall render the CDSE report incomplete for
-regulatory purposes.
-</div>
-
+certHtml += `
+<div class="field">
+    <label>Upload Signature Image</label>
+    <input
+        type="file"
+        id="signatureUpload"
+        accept="image/png, image/jpeg"
+        onchange="previewSignature(event)"
+    >
+    <img
+        id="signaturePreview"
+        style="display:none; max-width:200px; margin-top:10px;"
+        alt="Signature Preview"
+    >
 </div>
 `;
-
-/* ---------- AUTO-FILL CERTIFICATION DETAILS ---------- */
-
-function updateCertificationDetails() {
-
-    const dam =
-        document.getElementById('coverDamName')?.textContent || '';
-
-    const pic =
-        document.getElementById('coverDamPIC')?.textContent || '';
-
-    const date =
-        document.getElementById('dateOfVisitQuickInput')?.value ||
-        document.getElementById('certDateOfVisitInput')?.value || '';
-
-    const formattedDate = date
-        ? new Date(date + 'T00:00:00').toLocaleDateString('en-GB')
-        : '';
-
-    ['certDamName', 'certDamName2'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = dam;
-    });
-
-    ['certPIC', 'certPIC2'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = pic;
-    });
-
-    const inline = document.getElementById('certDamNameInline');
-    if (inline) inline.textContent = dam;
-
-    ['certVisitDate', 'certVisitDate2'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = formattedDate;
-    });
-}
-
+certHtml += note('This shall be treated as a mandatory framework for all CDSEs conducted under the Dam Safety Act, 2021. Non-compliance with this framework shall render the CDSE report incomplete for regulatory purposes.');
 
 
 
