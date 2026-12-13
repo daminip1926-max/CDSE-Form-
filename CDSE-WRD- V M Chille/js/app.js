@@ -1127,6 +1127,7 @@ ch14 += `<button class="addrow-btn" onclick="addActionPlanRow()">+ Add Recommend
 
 addChapter(14, 'Conclusions and Recommendations', ch14);
 /* ---------- CERTIFICATION ---------- */
+/* ---------- CERTIFICATION ---------- */
 let certHtml = `
 <div class="damtitle" id="certDamName" style="text-align:Center;margin:0 0 12px"></div>
 `;
@@ -1184,7 +1185,6 @@ certHtml += `
 </div>
 `;
 certHtml += note('This shall be treated as a mandatory framework for all CDSEs conducted under the Dam Safety Act, 2021. Non-compliance with this framework shall render the CDSE report incomplete for regulatory purposes.');
-
 /* ---------- ANNEXURES ---------- */
 function annexBlockHtml(id, name, removable){
   return `<div class="annex-block" id="annex-${id}" data-annex-id="${id}">
