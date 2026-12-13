@@ -7,7 +7,7 @@ function autoResize(el) {
     el.style.height = "auto";
     const h = el.scrollHeight;
     if (h > 0) el.style.height = h + "px";
-}
+}  
 
 /* PDF.js needs a worker script to actually parse/render PDF files — without
    one, getDocument() fails silently (which is why PDF annexure previews
