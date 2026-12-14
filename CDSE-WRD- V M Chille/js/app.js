@@ -1276,9 +1276,43 @@ function addIpoeRow(){
   tr.innerHTML = `<td style="text-align:center">${i}</td>
     <td><input type="text" data-field="${nid()}"></td>
     <td><input type="text" data-field="${nid()}"></td>
-    <td><input type="text" data-field="${nid()}" placeholder="(sign)"></td>`;
+    <td class="ipoe-sign-cell"><input type="text" data-field="${nid()}" placeholder="(sign)">
+      <div class="no-print" style="margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <input type="file" class="ipoe-sign-file" accept="image/png, image/jpeg" onchange="ipoeSignUpload(this)" style="max-width:150px;font-size:11px">
+        <button type="button" class="ipoe-sign-remove" onclick="ipoeSignRemove(this)" style="display:none;font-size:11px">Remove</button>
+      </div>
+      <img class="ipoe-sign-img" alt="Signature" style="display:none;max-width:110px;max-height:60px;margin-top:4px"></td>`;
   tbody.appendChild(tr);
 }
+/* IPoE table — signature image upload (per member row) */
+function ipoeSignSet(td, src){
+  const img = td.querySelector('img.ipoe-sign-img');
+  const rm = td.querySelector('.ipoe-sign-remove');
+  if(!img) return;
+  if(src){ img.src = src; img.style.display = 'block'; if(rm) rm.style.display = 'inline-block'; }
+  else { img.removeAttribute('src'); img.style.display = 'none'; if(rm) rm.style.display = 'none'; }
+}
+function ipoeSignUpload(input){
+  const f = input.files && input.files[0];
+  if(!f) return;
+  const td = input.closest('td');
+  const r = new FileReader();
+  r.onload = e => {
+    const im = new Image();
+    im.onload = () => {
+      // PNG mein chhota karke rakhte hain (transparency bani rahe, save/Word dono halke rahein)
+      const max = 400; let w = im.naturalWidth, h = im.naturalHeight;
+      if(w > max){ h = Math.round(h * max / w); w = max; }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(im, 0, 0, w, h);
+      ipoeSignSet(td, c.toDataURL('image/png'));
+      input.value = '';
+    };
+    im.src = e.target.result;
+  };
+  r.readAsDataURL(f);
+}
+function ipoeSignRemove(btn){ ipoeSignSet(btn.closest('td'), ''); }
 addActionPlanRow('Hydrologic/design flood revalidation','Immediate','Dam Owner','12 months');
 addActionPlanRow('Seismic safety evaluation','Short-term','Dam Owner','12 months');
 addActionPlanRow('Seepage measurement arrangement','Immediate','Dam Owner','12 months');
@@ -2606,6 +2640,10 @@ function wxTableInfo(tableEl){
   const rows = Array.from(tableEl.querySelectorAll('tbody tr')).map(tr=>{
     return Array.from(tr.children).map(td=>{
       const inp = td.querySelector('input,select,textarea');
+      const signImg = td.querySelector('img.ipoe-sign-img');
+      if(signImg && inp){
+        return {blank:true, kind:'text', value: inp.value || '', image: wxImgDataFromEl(signImg, 110)};
+      }
       if(inp){
         if(inp.tagName.toLowerCase()==='select'){
           const v = inp.value ? inp.options[inp.selectedIndex].textContent.trim() : '';
@@ -3149,9 +3187,14 @@ function wxBuildDocxDocument(data){
           if(cell.kind==='checkbox'){ text = cell.checked ? '\u2611' : '\u2610'; align = AlignmentType.CENTER; }
           else text = cell.value || '';
         }
+        const cellParas = [];
+        if(text || !cell.image) cellParas.push(new Paragraph({alignment:align, children:[new TextRun({text, size:17, color:TEXT_C, font:FONT_SANS})]}));
+        if(cell.image) cellParas.push(new Paragraph({alignment:AlignmentType.CENTER, children:[
+          new ImageRun({data:cell.image.data, type:cell.image.type, transformation:{width:cell.image.width, height:cell.image.height}})
+        ]}));
         return new TableCell({
           width:{size: colWidths[i]||colW, type:WidthType.DXA}, margins:{top:80,bottom:80,left:100,right:100},
-          children:[new Paragraph({alignment:align, children:[new TextRun({text, size:17, color:TEXT_C, font:FONT_SANS})]})]
+          children: cellParas
         });
       })}));
     });
@@ -4262,4 +4305,161 @@ document.head.insertAdjacentHTML('beforeend','<style>@media print{.chapter{break
   window.addEventListener('beforeprint', buildTocPage);
   buildTocPage();
   setTimeout(buildTocPage, 800);   // textareas resize hone ke baad numbers theek ho jayein
+})();
+
+/* ==========================================================================
+   STABLE FIELD KEYS  (Save / Fetch alignment fix)
+   File ke bilkul AKHIR mein rakhein (baaki sab patches ke baad).
+   Problem: fields ko counter id (f0, f1, f2...) se save kiya jata tha. Code mein
+   koi field jud/hat jaye to uske baad ke SAARE fields upar-niche ho jate the.
+   Fix: har field ko uski jagah (chapter + section + label/table row-col +
+   occurrence) se save/fetch karte hain. Ab ek field badalne se sirf usi group
+   par asar padta hai, poore form par nahi.
+   Purane saves (jinme __stable nahi hai) pehle jaise id se hi load hote hain.
+   ========================================================================== */
+(function () {
+  const STATIC_MAX = (typeof FID === 'number') ? FID : Infinity;
+  const SKIP_ROOTS = '#actionPlanBody, #ipoeBody, #annexureList';
+
+  function isStaticField(el) {
+    if (el.type === 'file') return false;
+    if (el.closest(SKIP_ROOTS)) return false;            // ye position se alag save hote hain
+    const m = /^f(\d+)$/.exec(el.dataset.field || '');
+    return !(m && parseInt(m[1], 10) >= STATIC_MAX);      // runtime ids chhod do
+  }
+
+  function chapKey(el) {
+    const chap = el.closest('.chapter');
+    if (chap) {
+      if (chap.id) return chap.id;
+      return 'ch' + Array.prototype.indexOf.call(document.querySelectorAll('.chapter'), chap);
+    }
+    return el.closest('#cover') ? 'cover' : 'misc';
+  }
+
+  function norm(s) { return (s || '').replace(/\s+/g, ' ').trim(); }
+
+  // Har [data-field] ke liye stable key banata hai (DOM order mein)
+  function keyedFields() {
+    const counts = {};
+    const out = [];
+    document.querySelectorAll('[data-field]').forEach(el => {
+      if (!isStaticField(el)) return;
+      const chap = chapKey(el);
+      let sect = '';
+      try { sect = norm(nearestSectionTitle(el)); } catch (e) {}
+      let base;
+      const td = el.closest('td');
+      if (td) {
+        const tr = td.closest('tr'), table = td.closest('table');
+        const col = Array.prototype.indexOf.call(tr.children, td);
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+        let row = rows.indexOf(tr); if (row < 0) row = Array.prototype.indexOf.call(table.rows, tr);
+        const head = table.querySelector('thead tr');
+        const colName = head && head.children[col] ? norm(head.children[col].textContent) : '';
+        // table ka apna ordinal (same chapter+section ke andar)
+        const tKey = chap + '|' + sect + '|TABLE';
+        if (!table.__stableOrd) {
+          counts[tKey] = (counts[tKey] || 0) + 1;
+          table.__stableOrd = counts[tKey];
+        }
+        base = [chap, sect, 'T' + table.__stableOrd, 'r' + row, 'c' + col, colName].join('|');
+      } else {
+        let lbl = '';
+        try { lbl = norm(labelFor(el)); } catch (e) {}
+        base = [chap, sect, lbl].join('|');
+      }
+      if (el.dataset.safetyCat) base += '|cat' + el.dataset.safetyCat;
+      counts[base] = (counts[base] || 0) + 1;
+      out.push({ el, key: base + '|#' + counts[base] });
+    });
+    // table ordinals har call par naye sire se banen
+    document.querySelectorAll('table').forEach(t => { delete t.__stableOrd; });
+    return out;
+  }
+
+  const prevBuild = window.buildDataObject;
+  const prevApply = window.applyDataObject;
+
+  function stableBuild() {
+    const data = prevBuild.apply(this, arguments);
+    try {
+      const st = {};
+      keyedFields().forEach(({ el, key }) => {
+        if (el.type === 'checkbox') st[key] = el.checked;
+        else if (el.type === 'radio') st[key] = el.checked;
+        else st[key] = el.value;
+      });
+      data.__stable = st;
+      data.__stableVer = 2;
+    } catch (e) { console.warn('stable save:', e); }
+    return data;
+  }
+
+  function stableApply(data) {
+    if (!data || !data.__stable) return prevApply.apply(this, arguments);   // purana save: pehle jaisa
+    // id-based values hata do (wahi galat field mein ghus rahi thi)
+    const d = Object.assign({}, data);
+    Object.keys(d).forEach(k => { if (/^f\d+$/.test(k)) delete d[k]; });
+    const r = prevApply.call(this, d);
+    try {
+      keyedFields().forEach(({ el, key }) => {
+        if (!(key in data.__stable)) return;
+        const v = data.__stable[key];
+        if (el.type === 'checkbox') el.checked = !!v;
+        else if (el.type === 'radio') el.checked = !!v;
+        else {
+          el.value = v;
+          if (el.tagName === 'TEXTAREA' && typeof autoResize === 'function') autoResize(el);
+        }
+      });
+      const cat = document.querySelector('input[name="safetyCategory"]:checked');
+      // sirf Category II wala box dikhao/chhupao (hazard/summary ko overwrite na kare)
+      const wrapI = document.getElementById('interimRestrictionsWrap');
+      if (wrapI) wrapI.style.display = (cat && cat.dataset.safetyCat === 'II') ? 'block' : 'none';
+      if (typeof updateCoverTitle === 'function') updateCoverTitle((document.getElementById('coverDamInput') || {}).value || '');
+      if (typeof updatePICTitle === 'function') updatePICTitle((document.getElementById('picInput') || {}).value || '');
+      if (typeof onSpillwayChange === 'function') onSpillwayChange();
+    } catch (e) { console.warn('stable load:', e); }
+    return r;
+  }
+
+  try { buildDataObject = stableBuild; applyDataObject = stableApply; } catch (e) {}
+  window.buildDataObject = stableBuild;
+  window.applyDataObject = stableApply;
+})();
+
+
+/* ==========================================================================
+   IPoE SIGNATURE IMAGES — Save / Fetch (row position ke hisaab se)
+   ========================================================================== */
+(function () {
+  const prevBuild = window.buildDataObject;
+  const prevApply = window.applyDataObject;
+  function build() {
+    const data = prevBuild.apply(this, arguments);
+    try {
+      data.__ipoeSigns = Array.from(document.querySelectorAll('#ipoeBody tr')).map(tr => {
+        const im = tr.querySelector('img.ipoe-sign-img');
+        return (im && im.src && im.src.indexOf('data:') === 0) ? im.src : '';
+      });
+    } catch (e) { console.warn('ipoe sign save:', e); }
+    return data;
+  }
+  function apply(data) {
+    const r = prevApply.apply(this, arguments);
+    try {
+      if (data && Array.isArray(data.__ipoeSigns)) {
+        const rows = document.querySelectorAll('#ipoeBody tr');
+        data.__ipoeSigns.forEach((src, i) => {
+          const td = rows[i] && rows[i].querySelector('.ipoe-sign-cell');
+          if (td) ipoeSignSet(td, src);
+        });
+      }
+    } catch (e) { console.warn('ipoe sign load:', e); }
+    return r;
+  }
+  try { buildDataObject = build; applyDataObject = apply; } catch (e) {}
+  window.buildDataObject = build;
+  window.applyDataObject = apply;
 })();
