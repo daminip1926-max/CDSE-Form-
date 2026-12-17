@@ -1169,24 +1169,12 @@ certHtml += row(
 );
 
 
-
-
-
-
 certHtml += `
 <div class="field">
     <label>Upload Signature Image</label>
-    <input
-        type="file"
-        id="signatureUpload"
-        accept="image/png, image/jpeg"
-        onchange="previewSignature(event)"
-    >
-    <img
-        id="signaturePreview"
-        style="display:none; max-width:200px; margin-top:10px;"
-        alt="Signature Preview"
-    >
+    <input type="file" id="signatureUpload" accept="image/png, image/jpeg" onchange="previewSignature(event)">
+    <img id="signaturePreview" style="display:none; max-width:200px; margin-top:10px;" alt="Signature Preview">
+    <button type="button" class="no-print" onclick="removeSignature()" style="font-size:11px;margin-top:6px">Remove Signature</button>
 </div>
 `;
 certHtml += note('This shall be treated as a mandatory framework for all CDSEs conducted under the Dam Safety Act, 2021. Non-compliance with this framework shall render the CDSE report incomplete for regulatory purposes.');
@@ -1266,10 +1254,14 @@ function previewSignature(event) {
         preview.style.display = 'block';
     }
 }
+
+function removeSignature(){
+  const inp = document.getElementById('signatureUpload');
+  const img = document.getElementById('signaturePreview');
+  if(inp) inp.value = '';
+  if(img){ img.removeAttribute('src'); img.style.display = 'none'; }
+}
 function addIpoeRow(){
-
-
-
   const tbody = document.getElementById('ipoeBody');
   const i = tbody.children.length+1;
   const tr = document.createElement('tr');
