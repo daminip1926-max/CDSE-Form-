@@ -2283,6 +2283,11 @@ function fillEmptyFieldsForPrint(){
   document.querySelectorAll('.chapter input[data-field], .chapter textarea[data-field], .cover input[data-field], .cover textarea[data-field]').forEach(el=>{
     const type = (el.getAttribute('type')||'').toLowerCase();
     if(type==='checkbox' || type==='radio' || type==='file') return;
+      const sc = el.closest('.ipoe-sign-cell');
+if(sc){
+  const im = sc.querySelector('img.ipoe-sign-img');
+  if(im && im.getAttribute('src') && im.style.display !== 'none') return;
+}
     if(!el.value || !el.value.trim()){
       el.value = emptyTextFor(el);
       el.classList.add('print-not-available');
