@@ -248,8 +248,10 @@ function addChapter(no, title, bodyHtml){
 /* ---------- COVER PAGE ---------- */
 function photoBox(label){
   const id = nid();
-  return `<div class="photobox"><b>${label}</b><input type="file" accept="image/*" data-field="${id}" onchange="previewPhoto(this)"><div class="thumbwrap"><img alt=""></div></div>`;
+  //return `<div class="photobox"><b>${label}</b><input type="file" accept="image/*" data-field="${id}" onchange="previewPhoto(this)"><div class="thumbwrap"><img alt=""></div></div>`;
+  return `<div class="photobox"><b>${label}</b><input type="file" accept="image/*" data-field="${id}" onchange="previewPhoto(this)"><button type="button" class="no-print" onclick="removePhoto(this)" style="font-size:11px;margin:4px 0">Remove Photo</button><div class="thumbwrap"><img alt=""></div></div>`;
 }
+
 let coverHtml = `<div class="cover">
   <img class="goi-emblem" alt="Government of India Emblem" src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg">
   <div class="ministry">Government of India — Ministry of Jal Shakti</div>
