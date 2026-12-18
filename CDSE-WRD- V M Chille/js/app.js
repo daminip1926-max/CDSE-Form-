@@ -2380,6 +2380,16 @@ function previewPhoto(input){
   reader.readAsDataURL(file);
 }
 
+function removePhoto(btn){
+  const box = btn.closest('.photobox');
+  if(!box) return;
+  const input = box.querySelector('input[type=file]');
+  const img = box.querySelector('.thumbwrap img');
+  if(input) input.value = '';
+  if(img){ img.removeAttribute('src'); img.style.display = 'none'; }
+}
+
+
 /* Let the user click the cover-page dam photo to upload their own image,
    replacing the default placeholder photo shown there. */
 function replaceCoverHeroImage(input){
