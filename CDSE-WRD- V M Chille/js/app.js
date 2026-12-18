@@ -1161,9 +1161,7 @@ certHtml += `<button type="button" class="addrow-btn no-print" onclick="addIpoeR
 certHtml += statictext('This is to certify that the submitted CDSE Report for this  dam has been perused, due diligence and necessary appraisal done, and necessary suggestions given by SDSO/NDSA have been incorporated in the final CDSE Report. The dam owner has been directed to implement the suggestions/recommendations and submit a time-bound action plan for monitoring implementation. This CDSE Report is to be considered published.');
 // certHtml += row(field('Signature of Head SDSO — Name'), field('Date', {type:'date'}));
 certHtml += row(
-   field('Signature of Head SDSO — Name', {
-    autofill: 'IPoE Member 1 Name'
-}),
+   field('Signature of Head SDSO — Name'),
     field('Date', {type: 'date'})
 );
 
@@ -1217,6 +1215,140 @@ mainEl.innerHTML += `<div class="chapter" id="certification"><div class="chapter
 
 tocHtml += `<a href="#annexures" onclick="closeTocOnMobile()">Annexures</a>`;
 mainEl.innerHTML += `<div class="chapter" id="annexures"><div class="chapter-head">Annexures</div><div class="chapter-body">${annexHtml}</div></div>`;
+
+/* ---------- CERTIFICATE OF ACCEPTANCE OF INTERIM CDSE REPORT ---------- */
+function acceptSigBlock(key, role){
+  return `<div class="ac-sig accept-sig" data-sig="${key}">
+    <img class="accept-sig-img" alt="Signature" style="display:none">
+    <input type="text" class="ac-plain ac-name" data-field="accept_${key}_name" placeholder="Name">
+    <textarea class="ac-plain ac-desig" data-field="accept_${key}_desig" rows="3" placeholder="${role}" oninput="autoResize(this)"></textarea>
+    <div class="no-print ac-ctl">
+      <input type="file" accept="image/png, image/jpeg" onchange="acceptSigUpload(this)" style="max-width:170px;font-size:11px">
+      <button type="button" onclick="acceptSigRemove(this)" style="font-size:11px">Remove</button>
+    </div>
+  </div>`;
+}
+function acceptSigSet(block, src){
+  const img = block.querySelector('.accept-sig-img');
+  if(!img) return;
+  if(src){ img.src = src; img.style.display = 'block'; }
+  else { img.removeAttribute('src'); img.style.display = 'none'; }
+}
+function acceptSigUpload(input){
+  const f = input.files && input.files[0]; if(!f) return;
+  const block = input.closest('.accept-sig');
+  const r = new FileReader();
+  r.onload = e => {
+    const im = new Image();
+    im.onload = () => {
+      const max = 400; let w = im.naturalWidth, h = im.naturalHeight;
+      if(w > max){ h = Math.round(h*max/w); w = max; }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(im, 0, 0, w, h);
+      const src = c.toDataURL('image/png');
+      acceptSigSet(block, src);
+      try{ localStorage.setItem('cdseAcceptSig_' + block.dataset.sig, src); }catch(e){}
+      input.value = '';
+    };
+    im.src = e.target.result;
+  };
+  r.readAsDataURL(f);
+}
+function acceptSigRemove(btn){
+  const block = btn.closest('.accept-sig');
+  acceptSigSet(block, '');
+  try{ localStorage.removeItem('cdseAcceptSig_' + block.dataset.sig); }catch(e){}
+}
+
+/* Acceptance certificate text: dam name / PIC / level se auto banta hai, user edit kar sakta hai.
+   Auto-update tabhi hota hai jab text khali ho ya abhi bhi auto-generated ho; edit kiya hua text kabhi overwrite nahi hota. */
+function acceptAutoText(level){
+  const dam = (window.__acceptDam || '').trim() || '________';
+  const pic = (window.__acceptPIC || '').trim() || '________';
+  return 'This is to certify that, Recommendations, Observations & Remedial Measures suggested by ' + level +
+    ' Level Independent Panel of Expert (IPoE) appointed for Sp. Dam \u201C' + dam + '\u201D (PIC: ' + pic +
+    ') under the jurisdiction of this office are accepted and recommended for final Approval.';
+}
+function acceptRefresh(){
+  const ta = document.querySelector('#acceptCert textarea[data-field="accept_text"]');
+  const sel = document.querySelector('#acceptCert select[data-field="accept_level"]');
+  if(!ta || !sel) return;
+  const levels = ['State','Chief Engineer','Superintending Engineer'];
+  const cur = (ta.value || '').trim();
+  const isAuto = !cur || levels.some(l => acceptAutoText(l) === cur);
+  if(isAuto){
+    ta.value = acceptAutoText(sel.value);
+    if(typeof autoResize === 'function') autoResize(ta);
+  }
+}
+
+try {
+  if(!document.getElementById('acceptCertStyle')){
+    document.head.insertAdjacentHTML('beforeend', `<style id="acceptCertStyle">
+#acceptCert .ac-wrap{max-width:820px;margin:0 auto;padding:10px 6px}
+#acceptCert .ac-title{text-align:center;font-weight:700;font-size:22px;line-height:1.5;margin:10px 0 16px}
+#acceptCert .ac-annex{text-align:right;margin-bottom:14px}
+#acceptCert .ac-level{font-size:12px;margin-bottom:8px;color:#555}
+#acceptCert .ac-level select{width:auto !important;display:inline-block;padding:2px 6px !important}
+#acceptCert .ac-plain{border:none !important;border-bottom:1px dotted #999 !important;background:transparent !important;box-shadow:none !important;border-radius:0 !important;padding:2px 4px !important;font:inherit;color:inherit}
+#acceptCert textarea.ac-plain{width:100%;resize:none;overflow:hidden}
+#acceptCert .ac-para{text-align:justify;line-height:1.9;text-indent:40px;border-bottom:none !important}
+#acceptCert .ac-meta{display:flex;gap:28px;flex-wrap:wrap;margin:18px 0 30px;align-items:baseline}
+#acceptCert .ac-meta input{width:auto}
+#acceptCert .ac-sigs{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:30px}
+#acceptCert .ac-sig{flex:1 1 280px;text-align:center}
+#acceptCert .ac-sig img{max-width:170px;max-height:80px;margin:0 auto 4px}
+#acceptCert .ac-name{width:100%;text-align:center;font-weight:700}
+#acceptCert .ac-desig{text-align:center}
+#acceptCert .ac-ctl{margin-top:6px}
+#acceptCert .ac-note{font-size:13px;margin-top:10px}
+#acceptCert .ac-note ol{margin:6px 0 0 0;padding-left:34px}
+#acceptCert .ac-note li{margin-bottom:6px}
+@media print{#acceptCert .ac-plain{border:none !important}}
+</style>`);
+  }
+  let acceptHtml = `<div class="ac-wrap">
+  <div class="ac-title">Certificate of Acceptance of<br>Interim CDSE Report</div>
+  <div class="ac-annex">सहपत्र-1</div>
+  <div class="ac-level no-print">Level of IPoE:
+    <select data-field="accept_level" onchange="acceptRefresh()">
+      <option value="State">State</option>
+      <option value="Chief Engineer">Chief Engineer</option>
+      <option value="Superintending Engineer" selected>Superintending Engineer</option>
+    </select>
+  </div>
+  <textarea class="ac-plain ac-para" data-field="accept_text" rows="4" oninput="autoResize(this)" placeholder="Certificate text"></textarea>
+  <div class="ac-meta">
+    <span>Outward No : <input type="text" class="ac-plain" data-field="accept_outward" style="width:260px;max-width:100%"></span>
+    <span>Date - <input type="date" class="ac-plain" data-field="accept_date"></span>
+  </div>
+  <div class="ac-sigs">
+    ${acceptSigBlock('ee', 'Designation / Office')}
+    ${acceptSigBlock('se', 'Designation / Office')}
+  </div>
+  <div class="ac-note"><b>Note:</b>
+    <ol>
+      <li>State Level IPoE Interim CDSE Report shall be certified by Dam Owner Chief Engineer.</li>
+      <li>Chief Engineer Level IPoE Interim CDSE Report shall be certified by Dam Owner Chief Engineer.</li>
+      <li>Superintending Engineer Level IPoE Interim CDSE Report shall be certified by Dam Owner Superintending Engineer.</li>
+      <li>Where, equivalent Designated Authorities are not available, Interim CDSE Report shall be certified by Competent Dam Owning Authority.</li>
+    </ol>
+  </div>
+</div>`;
+
+  const certEl = document.getElementById('certification');
+  if (certEl) {
+    certEl.insertAdjacentHTML('afterend',
+      `<div class="chapter" id="acceptCert"><div class="chapter-head">Certificate of Acceptance of Interim CDSE Report</div><div class="chapter-body">${acceptHtml}</div></div>`);
+    tocHtml = tocHtml.replace('<a href="#annexures"', '<a href="#acceptCert" onclick="closeTocOnMobile()">Certificate of Acceptance</a><a href="#annexures"');
+    document.querySelectorAll('#acceptCert .accept-sig').forEach(b=>{
+      try{ const s = localStorage.getItem('cdseAcceptSig_' + b.dataset.sig); if(s) acceptSigSet(b, s); }catch(e){}
+    });
+    acceptRefresh();
+  }
+} catch(err) { console.error('Acceptance certificate error:', err); }
+
+
 
 /* ---------- ANNEXURE — PHOTOGRAPHS (moved from the cover page; auto-displays every uploaded photo) ---------- */
 let annexPhotoHtml = statictext('Photographs of the dam and its key components, uploaded below, are reproduced automatically in this Annexure.');
@@ -2204,8 +2336,8 @@ function updateCoverTitle(v){
   const certEl = document.getElementById('certDamName');
   if (certEl) certEl.textContent = text;
 
-      const ac = document.getElementById('acceptDamName');
-  if (ac) ac.textContent = v || '—';
+  window.__acceptDam = v;
+  if (typeof acceptRefresh === 'function') acceptRefresh();
 }
 function updatePICTitle(v) {
   v = (v || '').trim();
@@ -2220,8 +2352,8 @@ function updatePICTitle(v) {
 
   const certPIC = document.getElementById('certPIC');
   if (certPIC) certPIC.textContent = v;
-    const ap = document.getElementById('acceptPIC');
-  if (ap) ap.textContent = v || '—';
+  window.__acceptPIC = v;
+  if (typeof acceptRefresh === 'function') acceptRefresh();
 }
 
 /* Document No. auto-generation: <Dam Serial No>/PIC OF DAM/CDSE/2026/WRD.
