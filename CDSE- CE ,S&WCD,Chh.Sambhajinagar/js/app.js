@@ -7,7 +7,7 @@ function autoResize(el) {
     el.style.height = "auto";
     const h = el.scrollHeight;
     if (h > 0) el.style.height = h + "px";
-}
+}  
 
 /* PDF.js needs a worker script to actually parse/render PDF files — without
    one, getDocument() fails silently (which is why PDF annexure previews
@@ -248,8 +248,10 @@ function addChapter(no, title, bodyHtml){
 /* ---------- COVER PAGE ---------- */
 function photoBox(label){
   const id = nid();
-  return `<div class="photobox"><b>${label}</b><input type="file" accept="image/*" data-field="${id}" onchange="previewPhoto(this)"><div class="thumbwrap"><img alt=""></div></div>`;
+  //return `<div class="photobox"><b>${label}</b><input type="file" accept="image/*" data-field="${id}" onchange="previewPhoto(this)"><div class="thumbwrap"><img alt=""></div></div>`;
+  return `<div class="photobox"><b>${label}</b><input type="file" accept="image/*" data-field="${id}" onchange="previewPhoto(this)"><button type="button" class="no-print" onclick="removePhoto(this)" style="font-size:11px;margin:4px 0">Remove Photo</button><div class="thumbwrap"><img alt=""></div></div>`;
 }
+
 let coverHtml = `<div class="cover">
   <img class="goi-emblem" alt="Government of India Emblem" src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg">
   <div class="ministry">Government of India — Ministry of Jal Shakti</div>
@@ -353,6 +355,12 @@ ch3 += subhead('Project Details');
 ch3 += row(field('PIC (Project Identification Code)', {autofill:'PIC', keepVisible:true, id:'picInput'}), field('Name of Dam', {autofill:'Name of Dam', keepVisible:true, id:'coverDamInput'}));
 ch3 += row(field('River', {autofill:'River'}), field('State', {autofill:'State'}));
 ch3 += row(field('District', {autofill:'District'}), field('Location', {id:'locationLatLongInput', ph:'Latitude, Longitude'}));
+ch3 += row(field('Gross Command Area (GCA)'), field('Cultivable Command Area (CCA)'));
+ch3 += row(field('Annual Irrigation Potential (AIP)'), field('Flood Protected Area (ha)'));
+ch3 += row(field('Annual Water Supply (MCM)'), field('No of Population Benefitted (in Lakh)'));
+ch3 += subhead('Hydropower Benefits');
+ch3 += row(field('Installed Capacity (MW)'), field('Firm Power (MW)'));
+ch3 += row(field('Average Annual Energy Generation (MU)'));
 ch3 += row(field('Ownership / Owning Agency', {autofill:'CE Mail', keepVisible:true}), field('Dam Type', {ph:'e.g. Gravity / Earthen / Composite / Barrage', autofill:'Type of Dam', keepVisible:true}));
 
 
@@ -519,7 +527,6 @@ ch3 += statictext('The hazard potential/vulnerability classification shall be as
 ch3 += row(field('Assigned Classification', {type:'select', keepDropdown:true, id:'assignedClassificationInput', options:['Extreme','High','Significant','Low']}),field('Basis / Remarks', {autofill:'PAR Value', value:'PAR-', id:'basisRemarksInput'}));
 
 addChapter(3, 'Project Description and Background', ch3);
-
 /* ---------- CHAPTER 4 ---------- */
 
 const embankmentItems = ['Upstream Slope','Downstream Slope','Abutments','Crest','Seepage Areas','Internal Drainage','Relief Drains'];
@@ -1156,34 +1163,21 @@ certHtml += `<button type="button" class="addrow-btn no-print" onclick="addIpoeR
 certHtml += statictext('This is to certify that the submitted CDSE Report for this  dam has been perused, due diligence and necessary appraisal done, and necessary suggestions given by SDSO/NDSA have been incorporated in the final CDSE Report. The dam owner has been directed to implement the suggestions/recommendations and submit a time-bound action plan for monitoring implementation. This CDSE Report is to be considered published.');
 // certHtml += row(field('Signature of Head SDSO — Name'), field('Date', {type:'date'}));
 certHtml += row(
-   field('Signature of Head SDSO — Name', {
-    autofill: 'IPoE Member 1 Name'
-}),
+   field('Signature of Head SDSO — Name'),
     field('Date', {type: 'date'})
 );
-
-
-
-
 
 
 certHtml += `
 <div class="field">
     <label>Upload Signature Image</label>
-    <input
-        type="file"
-        id="signatureUpload"
-        accept="image/png, image/jpeg"
-        onchange="previewSignature(event)"
-    >
-    <img
-        id="signaturePreview"
-        style="display:none; max-width:200px; margin-top:10px;"
-        alt="Signature Preview"
-    >
+    <input type="file" id="signatureUpload" accept="image/png, image/jpeg" onchange="previewSignature(event)">
+    <img id="signaturePreview" style="display:none; max-width:200px; margin-top:10px;" alt="Signature Preview">
+    <button type="button" class="no-print" onclick="removeSignature()" style="font-size:11px;margin-top:6px">Remove Signature</button>
 </div>
 `;
 certHtml += note('This shall be treated as a mandatory framework for all CDSEs conducted under the Dam Safety Act, 2021. Non-compliance with this framework shall render the CDSE report incomplete for regulatory purposes.');
+
 
 /* ---------- ANNEXURES ---------- */
 function annexBlockHtml(id, name, removable){
@@ -1224,6 +1218,140 @@ mainEl.innerHTML += `<div class="chapter" id="certification"><div class="chapter
 tocHtml += `<a href="#annexures" onclick="closeTocOnMobile()">Annexures</a>`;
 mainEl.innerHTML += `<div class="chapter" id="annexures"><div class="chapter-head">Annexures</div><div class="chapter-body">${annexHtml}</div></div>`;
 
+/* ---------- CERTIFICATE OF ACCEPTANCE OF INTERIM CDSE REPORT ---------- */
+function acceptSigBlock(key, role){
+  return `<div class="ac-sig accept-sig" data-sig="${key}">
+    <img class="accept-sig-img" alt="Signature" style="display:none">
+    <input type="text" class="ac-plain ac-name" data-field="accept_${key}_name" placeholder="Name">
+    <textarea class="ac-plain ac-desig" data-field="accept_${key}_desig" rows="3" placeholder="${role}" oninput="autoResize(this)"></textarea>
+    <div class="no-print ac-ctl">
+      <input type="file" accept="image/png, image/jpeg" onchange="acceptSigUpload(this)" style="max-width:170px;font-size:11px">
+      <button type="button" onclick="acceptSigRemove(this)" style="font-size:11px">Remove</button>
+    </div>
+  </div>`;
+}
+function acceptSigSet(block, src){
+  const img = block.querySelector('.accept-sig-img');
+  if(!img) return;
+  if(src){ img.src = src; img.style.display = 'block'; }
+  else { img.removeAttribute('src'); img.style.display = 'none'; }
+}
+function acceptSigUpload(input){
+  const f = input.files && input.files[0]; if(!f) return;
+  const block = input.closest('.accept-sig');
+  const r = new FileReader();
+  r.onload = e => {
+    const im = new Image();
+    im.onload = () => {
+      const max = 400; let w = im.naturalWidth, h = im.naturalHeight;
+      if(w > max){ h = Math.round(h*max/w); w = max; }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(im, 0, 0, w, h);
+      const src = c.toDataURL('image/png');
+      acceptSigSet(block, src);
+      try{ localStorage.setItem('cdseAcceptSig_' + block.dataset.sig, src); }catch(e){}
+      input.value = '';
+    };
+    im.src = e.target.result;
+  };
+  r.readAsDataURL(f);
+}
+function acceptSigRemove(btn){
+  const block = btn.closest('.accept-sig');
+  acceptSigSet(block, '');
+  try{ localStorage.removeItem('cdseAcceptSig_' + block.dataset.sig); }catch(e){}
+}
+
+/* Acceptance certificate text: dam name / PIC / level se auto banta hai, user edit kar sakta hai.
+   Auto-update tabhi hota hai jab text khali ho ya abhi bhi auto-generated ho; edit kiya hua text kabhi overwrite nahi hota. */
+function acceptAutoText(level){
+  const dam = (window.__acceptDam || '').trim() || '________';
+  const pic = (window.__acceptPIC || '').trim() || '________';
+  return 'This is to certify that, Recommendations, Observations & Remedial Measures suggested by ' + level +
+    ' Level Independent Panel of Expert (IPoE) appointed for Sp. Dam \u201C' + dam + '\u201D (PIC: ' + pic +
+    ') under the jurisdiction of this office are accepted and recommended for final Approval.';
+}
+function acceptRefresh(){
+  const ta = document.querySelector('#acceptCert textarea[data-field="accept_text"]');
+  const sel = document.querySelector('#acceptCert select[data-field="accept_level"]');
+  if(!ta || !sel) return;
+  const levels = ['State','Chief Engineer','Superintending Engineer'];
+  const cur = (ta.value || '').trim();
+  const isAuto = !cur || levels.some(l => acceptAutoText(l) === cur);
+  if(isAuto){
+    ta.value = acceptAutoText(sel.value);
+    if(typeof autoResize === 'function') autoResize(ta);
+  }
+}
+
+try {
+  if(!document.getElementById('acceptCertStyle')){
+    document.head.insertAdjacentHTML('beforeend', `<style id="acceptCertStyle">
+#acceptCert .ac-wrap{max-width:820px;margin:0 auto;padding:10px 6px}
+#acceptCert .ac-title{text-align:center;font-weight:700;font-size:22px;line-height:1.5;margin:10px 0 16px}
+#acceptCert .ac-annex{text-align:right;margin-bottom:14px}
+#acceptCert .ac-level{font-size:12px;margin-bottom:8px;color:#555}
+#acceptCert .ac-level select{width:auto !important;display:inline-block;padding:2px 6px !important}
+#acceptCert .ac-plain{border:none !important;border-bottom:1px dotted #999 !important;background:transparent !important;box-shadow:none !important;border-radius:0 !important;padding:2px 4px !important;font:inherit;color:inherit}
+#acceptCert textarea.ac-plain{width:100%;resize:none;overflow:hidden}
+#acceptCert .ac-para{text-align:justify;line-height:1.9;text-indent:40px;border-bottom:none !important}
+#acceptCert .ac-meta{display:flex;gap:28px;flex-wrap:wrap;margin:18px 0 30px;align-items:baseline}
+#acceptCert .ac-meta input{width:auto}
+#acceptCert .ac-sigs{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:30px}
+#acceptCert .ac-sig{flex:1 1 280px;text-align:center}
+#acceptCert .ac-sig img{max-width:170px;max-height:80px;margin:0 auto 4px}
+#acceptCert .ac-name{width:100%;text-align:center;font-weight:700}
+#acceptCert .ac-desig{text-align:center}
+#acceptCert .ac-ctl{margin-top:6px}
+#acceptCert .ac-note{font-size:13px;margin-top:10px}
+#acceptCert .ac-note ol{margin:6px 0 0 0;padding-left:34px}
+#acceptCert .ac-note li{margin-bottom:6px}
+@media print{#acceptCert .ac-plain{border:none !important}}
+</style>`);
+  }
+  let acceptHtml = `<div class="ac-wrap">
+  <div class="ac-title">Certificate of Acceptance of<br>Interim CDSE Report</div>
+  <div class="ac-annex">सहपत्र-1</div>
+  <div class="ac-level no-print">Level of IPoE:
+    <select data-field="accept_level" onchange="acceptRefresh()">
+      <option value="State">State</option>
+      <option value="Chief Engineer">Chief Engineer</option>
+      <option value="Superintending Engineer" selected>Superintending Engineer</option>
+    </select>
+  </div>
+  <textarea class="ac-plain ac-para" data-field="accept_text" rows="4" oninput="autoResize(this)" placeholder="Certificate text"></textarea>
+  <div class="ac-meta">
+    <span>Outward No : <input type="text" class="ac-plain" data-field="accept_outward" style="width:260px;max-width:100%"></span>
+    <span>Date - <input type="date" class="ac-plain" data-field="accept_date"></span>
+  </div>
+  <div class="ac-sigs">
+    ${acceptSigBlock('ee', 'Designation / Office')}
+    ${acceptSigBlock('se', 'Designation / Office')}
+  </div>
+  <div class="ac-note"><b>Note:</b>
+    <ol>
+      <li>State Level IPoE Interim CDSE Report shall be certified by Dam Owner Chief Engineer.</li>
+      <li>Chief Engineer Level IPoE Interim CDSE Report shall be certified by Dam Owner Chief Engineer.</li>
+      <li>Superintending Engineer Level IPoE Interim CDSE Report shall be certified by Dam Owner Superintending Engineer.</li>
+      <li>Where, equivalent Designated Authorities are not available, Interim CDSE Report shall be certified by Competent Dam Owning Authority.</li>
+    </ol>
+  </div>
+</div>`;
+
+  const certEl = document.getElementById('certification');
+  if (certEl) {
+    certEl.insertAdjacentHTML('afterend',
+      `<div class="chapter" id="acceptCert"><div class="chapter-head">Certificate of Acceptance of Interim CDSE Report</div><div class="chapter-body">${acceptHtml}</div></div>`);
+    tocHtml = tocHtml.replace('<a href="#annexures"', '<a href="#acceptCert" onclick="closeTocOnMobile()">Certificate of Acceptance</a><a href="#annexures"');
+    document.querySelectorAll('#acceptCert .accept-sig').forEach(b=>{
+      try{ const s = localStorage.getItem('cdseAcceptSig_' + b.dataset.sig); if(s) acceptSigSet(b, s); }catch(e){}
+    });
+    acceptRefresh();
+  }
+} catch(err) { console.error('Acceptance certificate error:', err); }
+
+
+
 /* ---------- ANNEXURE — PHOTOGRAPHS (moved from the cover page; auto-displays every uploaded photo) ---------- */
 let annexPhotoHtml = statictext('Photographs of the dam and its key components, uploaded below, are reproduced automatically in this Annexure.');
 annexPhotoHtml += `<div class="photogrid" style="max-width:100%;margin:0 auto">
@@ -1261,19 +1389,57 @@ function previewSignature(event) {
         preview.style.display = 'block';
     }
 }
+
+function removeSignature(){
+  const inp = document.getElementById('signatureUpload');
+  const img = document.getElementById('signaturePreview');
+  if(inp) inp.value = '';
+  if(img){ img.removeAttribute('src'); img.style.display = 'none'; }
+}
 function addIpoeRow(){
-
-
-
   const tbody = document.getElementById('ipoeBody');
   const i = tbody.children.length+1;
   const tr = document.createElement('tr');
   tr.innerHTML = `<td style="text-align:center">${i}</td>
     <td><input type="text" data-field="${nid()}"></td>
     <td><input type="text" data-field="${nid()}"></td>
-    <td><input type="text" data-field="${nid()}" placeholder="(sign)"></td>`;
+    <td class="ipoe-sign-cell"><input type="text" data-field="${nid()}" placeholder="(sign)">
+      <div class="no-print" style="margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <input type="file" class="ipoe-sign-file" accept="image/png, image/jpeg" onchange="ipoeSignUpload(this)" style="max-width:150px;font-size:11px">
+        <button type="button" class="ipoe-sign-remove" onclick="ipoeSignRemove(this)" style="display:none;font-size:11px">Remove</button>
+      </div>
+      <img class="ipoe-sign-img" alt="Signature" style="display:none;max-width:110px;max-height:60px;margin-top:4px"></td>`;
   tbody.appendChild(tr);
 }
+/* IPoE table — signature image upload (per member row) */
+function ipoeSignSet(td, src){
+  const img = td.querySelector('img.ipoe-sign-img');
+  const rm = td.querySelector('.ipoe-sign-remove');
+  if(!img) return;
+  if(src){ img.src = src; img.style.display = 'block'; if(rm) rm.style.display = 'inline-block'; }
+  else { img.removeAttribute('src'); img.style.display = 'none'; if(rm) rm.style.display = 'none'; }
+}
+function ipoeSignUpload(input){
+  const f = input.files && input.files[0];
+  if(!f) return;
+  const td = input.closest('td');
+  const r = new FileReader();
+  r.onload = e => {
+    const im = new Image();
+    im.onload = () => {
+      // PNG mein chhota karke rakhte hain (transparency bani rahe, save/Word dono halke rahein)
+      const max = 400; let w = im.naturalWidth, h = im.naturalHeight;
+      if(w > max){ h = Math.round(h * max / w); w = max; }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(im, 0, 0, w, h);
+      ipoeSignSet(td, c.toDataURL('image/png'));
+      input.value = '';
+    };
+    im.src = e.target.result;
+  };
+  r.readAsDataURL(f);
+}
+function ipoeSignRemove(btn){ ipoeSignSet(btn.closest('td'), ''); }
 addActionPlanRow('Hydrologic/design flood revalidation','Immediate','Dam Owner','12 months');
 addActionPlanRow('Seismic safety evaluation','Short-term','Dam Owner','12 months');
 addActionPlanRow('Seepage measurement arrangement','Immediate','Dam Owner','12 months');
@@ -1559,6 +1725,36 @@ function loadDamCSV(evt){
   };
   reader.readAsText(file);
 }
+/* Recovery backup: independent of the Google Drive connection. */
+const CDSE_RECOVERY_DB='CDSERecovery2026';
+function cdseDB(){return new Promise((resolve,reject)=>{
+  if(!window.indexedDB){reject(new Error('Browser storage unavailable'));return;}
+  const r=indexedDB.open(CDSE_RECOVERY_DB,1);
+  r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('reports'))r.result.createObjectStore('reports',{keyPath:'pic'});};
+  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+});}
+async function cdseStore(pic,data){
+  pic=String(pic||'').trim().toUpperCase();if(!pic)throw new Error('PIC is required');
+  const db=await cdseDB();try{await new Promise((resolve,reject)=>{
+    const tx=db.transaction('reports','readwrite');
+    tx.objectStore('reports').put({pic,data,savedAt:new Date().toISOString()});
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });}finally{db.close();}
+  try{localStorage.setItem('cdseLastSavedPIC',pic);}catch(e){}
+}
+async function cdseRead(pic){
+  pic=String(pic||'').trim().toUpperCase();if(!pic)return null;
+  const db=await cdseDB();try{return await new Promise((resolve,reject)=>{
+    const r=db.transaction('reports','readonly').objectStore('reports').get(pic);
+    r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);
+  });}finally{db.close();}
+}
+function cdseRestore(rec,status){
+  applyDataObject(rec.data);window.resumedPic=rec.pic;
+  window.lastDamRow=csvIndex[rec.pic]||window.lastDamRow;
+  fillRiskIndexTable(rec.pic);
+  if(status){status.textContent='Restored saved edits for '+rec.pic+' (local backup '+rec.savedAt+').';status.classList.add('ok');}
+}
 /* ---------- Pre-fetching a saved report while the user is still choosing ----------
    Almost all of the wait on "Fetch & Auto-fill" is Google Drive answering, so
    the request is started as soon as a valid PIC is picked/typed — by the time
@@ -1646,6 +1842,9 @@ async function doAutofillFromSearch(){
     }
   }
 
+  // If Drive is unavailable, do not overwrite previously saved edits with dataset defaults.
+  try{const saved=await cdseRead(pic);if(saved){cdseRestore(saved,statusEl);return;}}
+  catch(e){console.warn('Local recovery lookup failed:',e);}
   window.resumedPic = '';
   autofillFromRow(row);
 }
@@ -2138,6 +2337,9 @@ function updateCoverTitle(v){
 
   const certEl = document.getElementById('certDamName');
   if (certEl) certEl.textContent = text;
+
+  window.__acceptDam = v;
+  if (typeof acceptRefresh === 'function') acceptRefresh();
 }
 function updatePICTitle(v) {
   v = (v || '').trim();
@@ -2152,6 +2354,8 @@ function updatePICTitle(v) {
 
   const certPIC = document.getElementById('certPIC');
   if (certPIC) certPIC.textContent = v;
+  window.__acceptPIC = v;
+  if (typeof acceptRefresh === 'function') acceptRefresh();
 }
 
 /* Document No. auto-generation: <Dam Serial No>/PIC OF DAM/CDSE/2026/WRD.
@@ -2175,6 +2379,16 @@ function previewPhoto(input){
   reader.onload = e => { img.src = e.target.result; img.style.display='block'; };
   reader.readAsDataURL(file);
 }
+
+function removePhoto(btn){
+  const box = btn.closest('.photobox');
+  if(!box) return;
+  const input = box.querySelector('input[type=file]');
+  const img = box.querySelector('.thumbwrap img');
+  if(input) input.value = '';
+  if(img){ img.removeAttribute('src'); img.style.display = 'none'; }
+}
+
 
 /* Let the user click the cover-page dam photo to upload their own image,
    replacing the default placeholder photo shown there. */
@@ -2211,6 +2425,11 @@ function fillEmptyFieldsForPrint(){
   document.querySelectorAll('.chapter input[data-field], .chapter textarea[data-field], .cover input[data-field], .cover textarea[data-field]').forEach(el=>{
     const type = (el.getAttribute('type')||'').toLowerCase();
     if(type==='checkbox' || type==='radio' || type==='file') return;
+      const sc = el.closest('.ipoe-sign-cell');
+if(sc){
+  const im = sc.querySelector('img.ipoe-sign-img');
+  if(im && im.getAttribute('src') && im.style.display !== 'none') return;
+}
     if(!el.value || !el.value.trim()){
       el.value = emptyTextFor(el);
       el.classList.add('print-not-available');
@@ -2568,6 +2787,10 @@ function wxTableInfo(tableEl){
   const rows = Array.from(tableEl.querySelectorAll('tbody tr')).map(tr=>{
     return Array.from(tr.children).map(td=>{
       const inp = td.querySelector('input,select,textarea');
+      const signImg = td.querySelector('img.ipoe-sign-img');
+      if(signImg && inp){
+        return {blank:true, kind:'text', value: inp.value || '', image: wxImgDataFromEl(signImg, 110)};
+      }
       if(inp){
         if(inp.tagName.toLowerCase()==='select'){
           const v = inp.value ? inp.options[inp.selectedIndex].textContent.trim() : '';
@@ -3111,9 +3334,14 @@ function wxBuildDocxDocument(data){
           if(cell.kind==='checkbox'){ text = cell.checked ? '\u2611' : '\u2610'; align = AlignmentType.CENTER; }
           else text = cell.value || '';
         }
+        const cellParas = [];
+        if(text || !cell.image) cellParas.push(new Paragraph({alignment:align, children:[new TextRun({text, size:17, color:TEXT_C, font:FONT_SANS})]}));
+        if(cell.image) cellParas.push(new Paragraph({alignment:AlignmentType.CENTER, children:[
+          new ImageRun({data:cell.image.data, type:cell.image.type, transformation:{width:cell.image.width, height:cell.image.height}})
+        ]}));
         return new TableCell({
           width:{size: colWidths[i]||colW, type:WidthType.DXA}, margins:{top:80,bottom:80,left:100,right:100},
-          children:[new Paragraph({alignment:align, children:[new TextRun({text, size:17, color:TEXT_C, font:FONT_SANS})]})]
+          children: cellParas
         });
       })}));
     });
@@ -3480,8 +3708,14 @@ async function submitToDrive(overwrite){
   btn.disabled = true;
   status.style.color = 'var(--navy2)';
   status.textContent = 'Saving to Google Drive…';
+  let backupSaved=false;
   try{
     const data = buildDataObject();
+    const picForBackup=((document.getElementById('picInput')||{}).value||'').trim();
+    if(!picForBackup) throw new Error('Select a dam/PIC before saving.');
+    try{await cdseStore(picForBackup,data);backupSaved=true;}
+    catch(e){console.warn('Local recovery backup failed:',e);}
+    status.textContent=backupSaved?'Local backup saved; uploading to Google Drive…':'Uploading to Google Drive (local backup unavailable)…';
     const labeledData = buildLabeledDataObject();
     const files = await collectAnnexFiles();
     // Also drop an Excel-ready CSV into the same files[] array — since the
@@ -3508,11 +3742,12 @@ async function submitToDrive(overwrite){
       if(confirmReplace) return submitToDrive(true);
       return;
     }
+    if(!result || (result.status && /^(error|failed)$/i.test(result.status))){throw new Error(result && result.message || 'Unexpected Drive response');}
     if(result && result.error){
       // The script ran but failed - do not claim success
       console.error('Drive script error:', result.error);
       status.style.color = '#b23b2e';
-      status.textContent = '⚠ Save failed: ' + result.error;
+      status.textContent = (backupSaved?'Local backup saved, but Drive save failed: ':'Save failed: ') + result.error;
       return;
     }
     if(result && result.warnings && result.warnings.length){
@@ -3524,15 +3759,16 @@ async function submitToDrive(overwrite){
       return;
     }
     status.style.color = '#2f7a3f';
-    status.textContent = '✅ Saved to Google Drive';
+    status.textContent = '✅ Saved to Google Drive' + (backupSaved?' and local backup':'');
+    window.resumedPic=pic;
     delete prefetchedLoads[(pic||'').toUpperCase()];
   } catch(err){
     console.error(err);
     status.style.color = '#b23b2e';
-    status.textContent = '⚠ Save failed — please check your internet connection and try again.';
+    status.textContent = (typeof backupSaved!=='undefined' && backupSaved?'Local backup saved; Google Drive upload failed: ':'Save failed: ') + (err.message||'Check your connection.');
   } finally {
     btn.disabled = false;
-    setTimeout(()=>{ status.textContent=''; }, 20000);
+    // Keep the result visible until the next save, so failures can be diagnosed.
   }
 }
 /* Shared by importJSON (local file) and loadFromDriveByPic (Google Drive) —
@@ -3731,7 +3967,7 @@ window.addEventListener('load', () => {
         { 
             id: 'preload2', 
           name: 'Order of IPoE', 
-          filePath: 'document/hydro_data.pdf', 
+          filePath: 'Doc/152-SE Level-CADA, Latur (2).pdf', 
           fileName: 'Order of IPoE' 
         }
       ];
@@ -3889,3 +4125,488 @@ window.addEventListener('click', (event) => {
     closeFaqModal();
   }
 });
+    /* ==========================================================================
+   ATTACHMENT FIX  (annexure files, annexure names, signature)
+   app.js ke BAAD paste / load karo (cdse_toc_page.js ke saath ya pehle).
+   Kuch bhi delete / clear nahi karta — sirf missing attachments restore karta hai.
+   ========================================================================== */
+(function () {
+  /* Page build hone ke turant baad FID ki value = static fields ki seema.
+     Isse bade ids runtime mein bane rows/annexures ke hote hain (unke ids har session mein alag ho jate hain). */
+  const STATIC_MAX = FID;
+  const TBODIES = ['actionPlanBody', 'ipoeBody'];
+  const rowVals = tr => Array.from(tr.querySelectorAll('input:not([type=file]),textarea,select')).map(e => e.value);
+
+  /* ---------- 1) Signature: blob: URL ki jagah data: URL (taaki save ho sake) ---------- */
+  window.previewSignature = function (event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById('signaturePreview');
+    if (!file || !preview) return;
+    const r = new FileReader();
+    r.onload = e => { preview.src = e.target.result; preview.style.display = 'block'; };
+    r.readAsDataURL(file);
+  };
+
+  /* ---------- 2) Save: signature + annexure titles bhi data mein jodo ---------- */
+  const origBuild = buildDataObject;
+  function patchedBuild() {
+    const data = origBuild.apply(this, arguments);
+    try {
+      const sig = document.getElementById('signaturePreview');
+      if (sig && sig.src && sig.src.indexOf('data:') === 0) data.__signature = sig.src;
+
+      // runtime-banay fields ke ids (alag session mein doosre field se takra sakte hain)
+      data.__dynIds = [];
+      document.querySelectorAll('[data-field]').forEach(el => {
+        const m = /^f(\d+)$/.exec(el.dataset.field);
+        if (m && parseInt(m[1], 10) >= STATIC_MAX) data.__dynIds.push(el.dataset.field);
+      });
+      // extra table rows ko id se nahi, position se save karo
+      data.__tableRows = {};
+      TBODIES.forEach(id => {
+        const tb = document.getElementById(id);
+        if (tb) data.__tableRows[id] = Array.from(tb.children).map(rowVals);
+      });
+
+      // Preloaded annexure (Regulations / Order of IPoE) ke ANDAR user ne jo documents jode, wo bhi save karo
+      data.__preloadExtra = {};
+      document.querySelectorAll('#annexureList .annex-block').forEach(b => {
+        const id = b.dataset.annexId;
+        if (!/^preload/.test(id)) return;
+        const entries = [];
+        b.querySelectorAll('.annex-page').forEach(page => {
+          const inp = page.querySelector('input[type=file]');
+          if (inp && inp.style.display === 'none') return;           // ye folder se aaya preloaded page hai
+          const img = page.querySelector('img.single-img');
+          const pdfImgs = Array.from(page.querySelectorAll('.pdf-pages img')).map(i => i.src);
+          const pill = page.querySelector('.filepill');
+          const e = {};
+          if (img && img.src && img.src.indexOf('data:') === 0) e.img = shrinkImgToDataUrl(img, 1600, 0.82);
+          if (pdfImgs.length) e.pdfPages = pdfImgs;
+          if (pill && pill.textContent && pill.style.display !== 'none') e.name = pill.textContent;
+          if (e.img || e.pdfPages || e.name) entries.push(e);
+        });
+        if (entries.length) data.__preloadExtra[id] = entries;
+      });
+
+      data.__annexNames = {};
+      document.querySelectorAll('#annexureList .annex-block').forEach(b => {
+        const id = b.dataset.annexId;
+        if (/^preload/.test(id)) return;
+        const n = b.querySelector('.annex-name-input');
+        if (n && n.value) data.__annexNames[id] = n.value;
+      });
+    } catch (e) { console.warn('attachment fix (save):', e); }
+    return data;
+  }
+
+  /* ---------- 3) Load: extra annexures ko unki SAHI id par banao ---------- */
+  function createExtraAnnexure(id) {
+    const div = document.createElement('div');
+    div.innerHTML = annexBlockHtml(id, '', true);
+    document.getElementById('annexureList').appendChild(div.firstElementChild);
+    const n = parseInt(id.replace('extra', ''), 10) || 0;
+    if (n > annexExtraCount) annexExtraCount = n;
+    renumberAnnexures();
+  }
+  function blockHasFiles(blk) {
+    return !!blk.querySelector('img.single-img[src^="data:"], .pdf-pages img, .annex-page input[type=file]');
+  }
+  function nextFreeExtraId() {
+    let n = annexExtraCount + 1;
+    while (document.getElementById('annex-extra' + n)) n++;
+    return 'extra' + n;
+  }
+
+  function restorePreloadExtra(id, entries, tries) {
+    tries = tries || 0;
+    const wrap = document.getElementById('annex-pages-' + id);
+    const preloadDone = wrap && (
+      wrap.querySelector('input[type=file][style*="display:none"], input[type=file][style*="display: none"]') ||
+      Array.from(wrap.children).some(c => /^Preloaded file not found/.test(c.textContent || '')));   // folder wali file na mile tab bhi aage badho
+    const ready = wrap && (preloadDone || tries > 40);
+    if (!ready) { setTimeout(() => restorePreloadExtra(id, entries, tries + 1), 500); return; }
+    wrap.querySelectorAll('.annex-page[data-restored-extra]').forEach(p => p.remove());
+    entries.forEach(e => {
+      addAnnexPage(id);
+      const page = wrap.lastElementChild;
+      page.dataset.restoredExtra = '1';
+      const img = page.querySelector('img.single-img'), pdfWrap = page.querySelector('.pdf-pages'), pill = page.querySelector('.filepill');
+      if (e.img && img) { img.src = e.img; img.style.display = 'block'; }
+      if (e.pdfPages && pdfWrap) pdfWrap.innerHTML = e.pdfPages.map(x => `<img class="pdf-page-img" src="${x}">`).join('');
+      if (e.name && pill) { pill.textContent = e.name; pill.style.display = 'block'; }
+    });
+  }
+
+  const origApply = applyDataObject;
+  function patchedApply(data) {
+    let d = data;
+    try {
+      if (data && data.__annexFiles) {
+        const files = {}, names = {};
+        Object.keys(data.__annexFiles).forEach(id => {
+          if (!/^extra\d+$/.test(id)) { files[id] = data.__annexFiles[id]; return; }
+          let useId = id;
+          const existing = document.getElementById('annex-' + id);
+          if (existing && blockHasFiles(existing)) useId = nextFreeExtraId();  // pehle wale attachments overwrite na hon
+          if (!document.getElementById('annex-' + useId)) createExtraAnnexure(useId);
+          files[useId] = data.__annexFiles[id];
+          if (data.__annexNames && data.__annexNames[id]) names[useId] = data.__annexNames[id];
+        });
+        d = Object.assign({}, data, { __annexFiles: files });
+        d.__annexNamesResolved = names;
+      }
+    } catch (e) { console.warn('attachment fix (load, prepare):', e); }
+
+    // naye saves: runtime ids ko hata do — warna wo galat field mein ghus jate hain
+    try {
+      if (d && Array.isArray(d.__dynIds) && d.__dynIds.length) {
+        d = Object.assign({}, d);
+        d.__dynIds.forEach(k => { delete d[k]; });
+      }
+    } catch (e) { console.warn('attachment fix (strip):', e); }
+
+    const r = origApply.call(this, d);
+
+    try {
+      // annexure titles
+      const names = (d && d.__annexNamesResolved) || {};
+      Object.keys(names).forEach(id => {
+        const inp = document.querySelector(`#annex-${id} .annex-name-input`);
+        if (inp && !inp.value) inp.value = names[id];
+      });
+      // signature
+      if (d && d.__signature) {
+        const sig = document.getElementById('signaturePreview');
+        if (sig) { sig.src = d.__signature; sig.style.display = 'block'; }
+      }
+      // preloaded annexure ke andar wale user documents
+      if (d && d.__preloadExtra) {
+        Object.keys(d.__preloadExtra).forEach(id => restorePreloadExtra(id, d.__preloadExtra[id]));
+      }
+      // extra table rows: position ke hisaab se values wapas
+      if (d && d.__tableRows) {
+        TBODIES.forEach(id => {
+          const tb = document.getElementById(id), rows = d.__tableRows[id];
+          if (!tb || !rows) return;
+          rows.forEach((vals, i) => {
+            const tr = tb.children[i];
+            if (!tr) return;
+            const fields = tr.querySelectorAll('input:not([type=file]),textarea,select');
+            vals.forEach((v, j) => { if (fields[j]) { fields[j].value = v; if (fields[j].tagName === 'TEXTAREA' && typeof autoResize === 'function') autoResize(fields[j]); } });
+          });
+        });
+      }
+      renumberAnnexures();
+    } catch (e) { console.warn('attachment fix (load, finish):', e); }
+    return r;
+  }
+
+  try { buildDataObject = patchedBuild; applyDataObject = patchedApply; } catch (e) {}
+  window.buildDataObject = patchedBuild;
+  window.applyDataObject = patchedApply;
+})();
+document.head.insertAdjacentHTML('beforeend','<style>@media print{.chapter{break-before:page;page-break-before:always}}</style>');
+/* ==========================================================================
+   TABLE OF CONTENTS PAGE + AUTO PAGE NUMBERS (editable)
+   app.js ki bilkul last line ke baad paste karo. Baaki kuch change nahi hota.
+   ========================================================================== */
+(function () {
+  /* ---- Settings (zaroorat ho to yahan badlo) ---- */
+  const DEFAULT_PAGE_PX = 980;      // ek printed page mein kitne px content aata hai (A4)
+  const CHAPTER_NEW_PAGE = true;    // har chapter naye page se shuru
+  const FIRST_PAGE_NO   = 1;        // Chapter 1 kaunse page number se shuru (template mein 1)
+
+  const LS_PX = 'cdse_toc_pagepx', LS_EDIT = 'cdse_toc_pg_edits';
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  let pagePx = lsGet(LS_PX, DEFAULT_PAGE_PX);
+  let edits = lsGet(LS_EDIT, {});
+
+  /* ---- Page number estimate ---- */
+  function measure() {
+    return chapters.map(ch => {
+      const box = document.getElementById('ch' + ch.no);
+      if (!box) return null;
+      const top = box.getBoundingClientRect().top;
+      const heads = [];
+      box.querySelectorAll('.chapter-body .subhead, .chapter-body .subsubhead').forEach(el => {
+        const lab = el.querySelector(':scope > .numlabel');
+        if (!lab || el.closest('.cond.hidden')) return;
+        heads.push({ el, rel: el.getBoundingClientRect().top - top });
+      });
+      return { ch, height: box.offsetHeight, heads };
+    }).filter(Boolean);
+  }
+  function chapterStarts(m, px) {
+    const starts = []; let p = FIRST_PAGE_NO;
+    m.forEach(c => {
+      starts.push(p);
+      p += CHAPTER_NEW_PAGE ? Math.max(1, Math.ceil(c.height / px)) : Math.floor(c.height / px);
+    });
+    return starts;
+  }
+  function pageOf(m, starts, ci, rel, px) { return starts[ci] + Math.floor(Math.max(0, rel) / px); }
+
+  /* ---- Build TOC page ---- */
+  let lastModel = [];
+  function buildTocPage() {
+    if (typeof chapters === 'undefined') return;
+    const exec = document.getElementById('execsummary');
+    if (!exec) return;
+
+    let page = document.getElementById('tocpage');
+    if (!page) {
+      page = document.createElement('div');
+      page.id = 'tocpage';
+      page.className = 'toc-page-wrap';
+      exec.parentNode.insertBefore(page, exec);
+    }
+    const m = measure();
+    const starts = chapterStarts(m, pagePx);
+    lastModel = m;
+
+    const row = (href, num, text, level, key, pg) =>
+      `<div class="tp-row tp-${level}"><span class="tp-num">${num}</span>` +
+      `<a class="tp-txt" href="#${href}">${text}</a><span class="tp-dots"></span>` +
+      `<span class="tp-pg" contenteditable="true" spellcheck="false" inputmode="numeric" data-key="${key.replace(/"/g, '&quot;')}">${pg}</span></div>`;
+
+    let h = `<div class="tp-title">TABLE OF CONTENTS</div>
+<div class="tp-tools no-print">
+  <button type="button" id="tpRecalc">Recalculate page numbers</button>
+
+  <button type="button" id="tpReset">Reset my edits</button>
+</div>`;
+    m.forEach((c, ci) => {
+      const ch = c.ch, k = `${ch.no}|chapter`;
+      h += row('ch' + ch.no, `Chapter ${ch.no}:`, ch.title, 'ch', k, edits[k] != null ? edits[k] : starts[ci]);
+      c.heads.forEach(hd => {
+        const el = hd.el, lab = el.querySelector(':scope > .numlabel'), num = lab.textContent.trim();
+        if (!el.id) el.id = 'tp-' + num.replace(/\./g, '-');
+        const txt = Array.from(el.childNodes).filter(n => n !== lab).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim();
+        const key = `${ch.no}|${txt}`;
+        const auto = pageOf(m, starts, ci, hd.rel, pagePx);
+        h += row(el.id, num, txt, num.split('.').length > 2 ? 'l3' : 'l2', key, edits[key] != null ? edits[key] : auto);
+      });
+    });
+    page.innerHTML = h;
+    wire(page);
+  }
+
+  function wire(page) {
+    page.querySelectorAll('.tp-pg').forEach(s => {
+      s.addEventListener('input', () => { edits[s.dataset.key] = s.textContent.trim(); lsSet(LS_EDIT, edits); });
+      s.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); s.blur(); } });
+    });
+    page.querySelector('#tpRecalc').onclick = () => {
+      edits = {}; lsSet(LS_EDIT, edits); buildTocPage();       // auto numbers wapas
+    };
+    page.querySelector('#tpReset').onclick = () => { edits = {}; lsSet(LS_EDIT, edits); buildTocPage(); };
+    const calibButton = page.querySelector('#tpCalib');
+    if (calibButton) calibButton.onclick = () => {
+      const last = lastModel[lastModel.length - 1];
+      if (!last) return;
+      const ans = prompt(`Print preview mein Chapter ${last.ch.no} kis page number par shuru hota hai?\n(Chapter 1 = page ${FIRST_PAGE_NO} maan kar)`);
+      const target = parseInt(ans, 10);
+      if (!target || target < FIRST_PAGE_NO) return;
+      let best = pagePx, bestDiff = Infinity;
+      for (let px = 300; px <= 3000; px += 5) {
+        const st = chapterStarts(lastModel, px);
+        const d = Math.abs(st[st.length - 1] - target);
+        if (d < bestDiff || (d === bestDiff && Math.abs(px - DEFAULT_PAGE_PX) < Math.abs(best - DEFAULT_PAGE_PX))) { bestDiff = d; best = px; }
+      }
+      pagePx = best; lsSet(LS_PX, pagePx);
+      edits = {}; lsSet(LS_EDIT, edits);
+      buildTocPage();
+    };
+  }
+
+  /* ---- Style (kuch bhi bold/italic nahi) ---- */
+  const st = document.createElement('style');
+  st.textContent = `
+.toc-page-wrap{max-width:900px;margin:0 auto 18px;padding:20px 24px;background:#fff;border:1px solid #d8d2c2;border-radius:6px;font-family:'Times New Roman',serif;color:#1c2530;font-weight:400}
+.toc-page-wrap .tp-title{font-size:20px;letter-spacing:1px;margin-bottom:10px;font-weight:400}
+.toc-page-wrap .tp-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.toc-page-wrap .tp-tools button{padding:4px 10px;border:1px solid #8a8a8a;background:#fff;border-radius:4px;cursor:pointer;font:inherit;font-size:13px;font-weight:400}
+.toc-page-wrap .tp-row{display:flex;align-items:baseline;gap:10px;padding:3px 0;font-weight:400;font-style:normal}
+.toc-page-wrap .tp-row *{font-weight:400;font-style:normal}
+.toc-page-wrap .tp-num{flex:0 0 auto;min-width:3.4em}
+.toc-page-wrap .tp-txt{flex:0 1 auto;color:inherit;text-decoration:none}
+.toc-page-wrap .tp-dots{flex:1 1 20px;border-bottom:1.5px dotted #8a8a8a;transform:translateY(-3px)}
+.toc-page-wrap .tp-pg{flex:0 0 auto;min-width:2.2em;text-align:right;padding:0 3px;border-radius:3px;outline:none}
+.toc-page-wrap .tp-pg:hover,.toc-page-wrap .tp-pg:focus{background:#fff8d6}
+.toc-page-wrap .tp-ch{margin-top:12px}
+.toc-page-wrap .tp-l2{padding-left:18px}
+.toc-page-wrap .tp-l3{padding-left:38px;font-size:.92em}
+@media print{.toc-page-wrap{border:none;page-break-after:always}.toc-page-wrap .tp-tools{display:none}.toc-page-wrap .tp-pg:hover{background:none}}`;
+  document.head.appendChild(st);
+
+  /* ---- Numbering dobara chale / print se pehle to TOC refresh ---- */
+  if (typeof numberContent === 'function') {
+    const orig = numberContent;
+    const wrapped = function () { const r = orig.apply(this, arguments); buildTocPage(); return r; };
+    try { numberContent = wrapped; } catch (e) {}
+    window.numberContent = wrapped;
+  }
+  window.addEventListener('beforeprint', buildTocPage);
+  buildTocPage();
+  setTimeout(buildTocPage, 800);   // textareas resize hone ke baad numbers theek ho jayein
+})();
+
+/* ==========================================================================
+   STABLE FIELD KEYS  (Save / Fetch alignment fix)
+   File ke bilkul AKHIR mein rakhein (baaki sab patches ke baad).
+   Problem: fields ko counter id (f0, f1, f2...) se save kiya jata tha. Code mein
+   koi field jud/hat jaye to uske baad ke SAARE fields upar-niche ho jate the.
+   Fix: har field ko uski jagah (chapter + section + label/table row-col +
+   occurrence) se save/fetch karte hain. Ab ek field badalne se sirf usi group
+   par asar padta hai, poore form par nahi.
+   Purane saves (jinme __stable nahi hai) pehle jaise id se hi load hote hain.
+   ========================================================================== */
+(function () {
+  const STATIC_MAX = (typeof FID === 'number') ? FID : Infinity;
+  const SKIP_ROOTS = '#actionPlanBody, #ipoeBody, #annexureList';
+
+  function isStaticField(el) {
+    if (el.type === 'file') return false;
+    if (el.closest(SKIP_ROOTS)) return false;            // ye position se alag save hote hain
+    const m = /^f(\d+)$/.exec(el.dataset.field || '');
+    return !(m && parseInt(m[1], 10) >= STATIC_MAX);      // runtime ids chhod do
+  }
+
+  function chapKey(el) {
+    const chap = el.closest('.chapter');
+    if (chap) {
+      if (chap.id) return chap.id;
+      return 'ch' + Array.prototype.indexOf.call(document.querySelectorAll('.chapter'), chap);
+    }
+    return el.closest('#cover') ? 'cover' : 'misc';
+  }
+
+  function norm(s) { return (s || '').replace(/\s+/g, ' ').trim(); }
+
+  // Har [data-field] ke liye stable key banata hai (DOM order mein)
+  function keyedFields() {
+    const counts = {};
+    const out = [];
+    document.querySelectorAll('[data-field]').forEach(el => {
+      if (!isStaticField(el)) return;
+      const chap = chapKey(el);
+      let sect = '';
+      try { sect = norm(nearestSectionTitle(el)); } catch (e) {}
+      let base;
+      const td = el.closest('td');
+      if (td) {
+        const tr = td.closest('tr'), table = td.closest('table');
+        const col = Array.prototype.indexOf.call(tr.children, td);
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+        let row = rows.indexOf(tr); if (row < 0) row = Array.prototype.indexOf.call(table.rows, tr);
+        const head = table.querySelector('thead tr');
+        const colName = head && head.children[col] ? norm(head.children[col].textContent) : '';
+        // table ka apna ordinal (same chapter+section ke andar)
+        const tKey = chap + '|' + sect + '|TABLE';
+        if (!table.__stableOrd) {
+          counts[tKey] = (counts[tKey] || 0) + 1;
+          table.__stableOrd = counts[tKey];
+        }
+        base = [chap, sect, 'T' + table.__stableOrd, 'r' + row, 'c' + col, colName].join('|');
+      } else {
+        let lbl = '';
+        try { lbl = norm(labelFor(el)); } catch (e) {}
+        base = [chap, sect, lbl].join('|');
+      }
+      if (el.dataset.safetyCat) base += '|cat' + el.dataset.safetyCat;
+      counts[base] = (counts[base] || 0) + 1;
+      out.push({ el, key: base + '|#' + counts[base] });
+    });
+    // table ordinals har call par naye sire se banen
+    document.querySelectorAll('table').forEach(t => { delete t.__stableOrd; });
+    return out;
+  }
+
+  const prevBuild = window.buildDataObject;
+  const prevApply = window.applyDataObject;
+
+  function stableBuild() {
+    const data = prevBuild.apply(this, arguments);
+    try {
+      const st = {};
+      keyedFields().forEach(({ el, key }) => {
+        if (el.type === 'checkbox') st[key] = el.checked;
+        else if (el.type === 'radio') st[key] = el.checked;
+        else st[key] = el.value;
+      });
+      data.__stable = st;
+      data.__stableVer = 2;
+    } catch (e) { console.warn('stable save:', e); }
+    return data;
+  }
+
+  function stableApply(data) {
+    if (!data || !data.__stable) return prevApply.apply(this, arguments);   // purana save: pehle jaisa
+    // id-based values hata do (wahi galat field mein ghus rahi thi)
+    const d = Object.assign({}, data);
+    Object.keys(d).forEach(k => { if (/^f\d+$/.test(k)) delete d[k]; });
+    const r = prevApply.call(this, d);
+    try {
+      keyedFields().forEach(({ el, key }) => {
+        if (!(key in data.__stable)) return;
+        const v = data.__stable[key];
+        if (el.type === 'checkbox') el.checked = !!v;
+        else if (el.type === 'radio') el.checked = !!v;
+        else {
+          el.value = v;
+          if (el.tagName === 'TEXTAREA' && typeof autoResize === 'function') autoResize(el);
+        }
+      });
+      const cat = document.querySelector('input[name="safetyCategory"]:checked');
+      // sirf Category II wala box dikhao/chhupao (hazard/summary ko overwrite na kare)
+      const wrapI = document.getElementById('interimRestrictionsWrap');
+      if (wrapI) wrapI.style.display = (cat && cat.dataset.safetyCat === 'II') ? 'block' : 'none';
+      if (typeof updateCoverTitle === 'function') updateCoverTitle((document.getElementById('coverDamInput') || {}).value || '');
+      if (typeof updatePICTitle === 'function') updatePICTitle((document.getElementById('picInput') || {}).value || '');
+      if (typeof onSpillwayChange === 'function') onSpillwayChange();
+    } catch (e) { console.warn('stable load:', e); }
+    return r;
+  }
+
+  try { buildDataObject = stableBuild; applyDataObject = stableApply; } catch (e) {}
+  window.buildDataObject = stableBuild;
+  window.applyDataObject = stableApply;
+})();
+
+
+/* ==========================================================================
+   IPoE SIGNATURE IMAGES — Save / Fetch (row position ke hisaab se)
+   ========================================================================== */
+(function () {
+  const prevBuild = window.buildDataObject;
+  const prevApply = window.applyDataObject;
+  function build() {
+    const data = prevBuild.apply(this, arguments);
+    try {
+      data.__ipoeSigns = Array.from(document.querySelectorAll('#ipoeBody tr')).map(tr => {
+        const im = tr.querySelector('img.ipoe-sign-img');
+        return (im && im.src && im.src.indexOf('data:') === 0) ? im.src : '';
+      });
+    } catch (e) { console.warn('ipoe sign save:', e); }
+    return data;
+  }
+  function apply(data) {
+    const r = prevApply.apply(this, arguments);
+    try {
+      if (data && Array.isArray(data.__ipoeSigns)) {
+        const rows = document.querySelectorAll('#ipoeBody tr');
+        data.__ipoeSigns.forEach((src, i) => {
+          const td = rows[i] && rows[i].querySelector('.ipoe-sign-cell');
+          if (td) ipoeSignSet(td, src);
+        });
+      }
+    } catch (e) { console.warn('ipoe sign load:', e); }
+    return r;
+  }
+  try { buildDataObject = build; applyDataObject = apply; } catch (e) {}
+  window.buildDataObject = build;
+  window.applyDataObject = apply;
+})();
