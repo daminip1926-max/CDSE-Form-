@@ -277,7 +277,7 @@ let coverHtml = `<div class="cover">
     <img
         class="WRD"
         alt="WRD Logo"
-        src="https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Seal_of_Maharashtra.svg/250px-Seal_of_Maharashtra.svg.png?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail"
+        src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQBYRTWj7NflObb47RO7qAQ_tGbVDOiMSX0NERx0d-afoehWysfdNIKrvD7&s=10"
     >
 </div>
   </div>
